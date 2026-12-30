@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 test("meta e correção no celular", async ({ page }) => {
   await page.goto("/");
+  await page.getByText("Testar sem salvar").click();
   async function fill(kcal: string) {
     for (const [i, v] of [kcal, "10", "20", "30"].entries())
       await page.getByRole("spinbutton").nth(i).fill(v);
@@ -10,7 +11,7 @@ test("meta e correção no celular", async ({ page }) => {
   await page.getByLabel("Calorias por dia").fill("2000");
   await page.getByText("Salvar").click();
   await page.getByText("Registrar refeição").click();
-  await page.getByRole("textbox").fill("Almoço");
+  await page.getByLabel("Refeição").fill("Almoço");
   await fill("1800");
   await expect(page.getByText("200 kcal", { exact: true })).toBeVisible();
   await page.getByText(/Almoço/).click();
@@ -23,6 +24,7 @@ test("meta e correção no celular", async ({ page }) => {
 
 test("marca FitUp e ícones de instalação", async ({ page }) => {
   await page.goto("/");
+  await page.getByText("Testar sem salvar").click();
   await expect(page).toHaveTitle("FitUp");
   await expect(page.getByRole("heading", { name: "FitUp" })).toBeVisible();
   const href = await page.locator('link[rel="manifest"]').getAttribute("href");
@@ -42,6 +44,7 @@ test("marca FitUp e ícones de instalação", async ({ page }) => {
 
 test("perfis, edição e reabertura da meta", async ({ page }) => {
   await page.goto("/");
+  await page.getByText("Testar sem salvar").click();
   await page.getByText("Definir meta").click();
   await page.getByLabel("Calorias por dia").fill("2300");
   await expect(page.getByText("115 g", { exact: true })).toBeVisible();
@@ -58,4 +61,71 @@ test("perfis, edição e reabertura da meta", async ({ page }) => {
   await expect(page.getByRole("status")).toContainText("abaixo");
   await page.getByText("Salvar").click();
   await expect(page.getByText("0 / 150", { exact: true })).toBeVisible();
+});
+
+test("sessão, gravação, recarga, correção antiga e saída com API simulada", async ({
+  page,
+}) => {
+  const owner = crypto.randomUUID();
+  const data: Record<string, any[]> = {
+    diary_profiles: [],
+    goal_versions: [],
+    daily_targets: [
+      {
+        day: "2024-01-01",
+        nutrients: { kcal: 1700, proteina: 100, carbo: 200, gordura: 55 },
+      },
+    ],
+    meals: [],
+  };
+  await page.route("https://*.supabase.co/**", async (route) => {
+    const req = route.request(),
+      url = new URL(req.url());
+    const key = url.pathname.split("/").pop()!;
+    if (key === "token")
+      return route.fulfill({
+        json: {
+          access_token: crypto.randomUUID(),
+          refresh_token: crypto.randomUUID(),
+          token_type: "bearer",
+          expires_in: 3600,
+          user: { id: owner },
+        },
+      });
+    if (key === "logout") return route.fulfill({ status: 204 });
+    if (key === "user") return route.fulfill({ json: { id: owner } });
+    if (!data[key]) return route.abort();
+    if (req.method() === "POST") {
+      data[key].push(req.postDataJSON());
+      return route.fulfill({ status: 201, body: "" });
+    }
+    if (req.method() === "PATCH") {
+      Object.assign(data[key][0], req.postDataJSON());
+      return route.fulfill({ json: data[key][0] });
+    }
+    return route.fulfill({ json: data[key] });
+  });
+  await page.goto("/");
+  await page.getByLabel("E-mail").fill(owner + "@example.invalid");
+  await page.getByLabel("Senha").fill(crypto.randomUUID());
+  await page.getByText("Entrar", { exact: true }).click();
+  await page.getByText("Definir meta").click();
+  await page.getByLabel("Calorias por dia").fill("2100");
+  await page.getByText("Salvar").click();
+  await page.getByLabel("Data do diário").fill("2024-01-01");
+  await page.getByText("Registrar refeição").click();
+  await page.getByLabel("Refeição").fill("Lanche");
+  for (const [i, v] of ["200", "5", "10", "15"].entries())
+    await page.getByRole("spinbutton").nth(i).fill(v);
+  await page.getByText("Salvar").click();
+  await expect(page.getByText("1.500 kcal", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("2.100 kcal", { exact: true })).toBeVisible();
+  await page.getByLabel("Data do diário").fill("2024-01-01");
+  await page.getByText(/Lanche/).click();
+  await page.getByLabel("Calorias (kcal)").fill("400");
+  await page.getByText("Salvar").click();
+  await expect(page.getByText("1.300 kcal", { exact: true })).toBeVisible();
+  await page.getByText("Sair").click();
+  await expect(page.getByLabel("E-mail")).toBeVisible();
 });

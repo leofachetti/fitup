@@ -48,3 +48,15 @@
   color: white;
   width: 100%;
 }
+@media (max-width: 380px) {
+  main {
+    padding: 14px;
+  }
+  header button {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  header h1 {
+    font-size: 22px;
+  }
+}

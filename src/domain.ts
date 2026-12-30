@@ -5,7 +5,13 @@ export type Goal = {
   start: string;
   values: Values;
 };
-export type Entry = { id: string; date: string; name: string; values: Values };
+export type Entry = {
+  time?: string;
+  id: string;
+  date: string;
+  name: string;
+  values: Values;
+};
 export function effective(goals: Goal[], date: string) {
   return goals.reduce<Goal | undefined>(
     (best, g) =>

@@ -1,0 +1,120 @@
+import { createClient } from "@supabase/supabase-js";
+import type { Entry, Goal, Values } from "./domain";
+
+export const client = createClient(
+  "https://jsqnyzvqkfrjdqzxfttd.supabase.co",
+  "sb_publishable_wZYk4wLZ_1-NRge3AfckCQ_X5L8eqT3",
+  { auth: { flowType: "pkce", storageKey: "fitup-auth-v1" } },
+);
+export function civil(now: Date, zone: string) {
+  const fmt = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: zone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const parts = Object.fromEntries(
+    fmt.formatToParts(now).map((p) => [p.type, p.value]),
+  );
+  return {
+    day: parts.year + "-" + parts.month + "-" + parts.day,
+    time: parts.hour + ":" + parts.minute,
+  };
+}
+export type Diary = {
+  zone: string;
+  goals: Goal[];
+  targets: Record<string, Values>;
+  entries: Entry[];
+};
+export async function loadDiary(owner: string): Promise<Diary> {
+  const profile = () =>
+    client
+      .from("diary_profiles")
+      .select("zone")
+      .eq("owner_id", owner)
+      .maybeSingle()
+      .throwOnError();
+  let { data } = await profile();
+  if (!data) {
+    const { error } = await client.from("diary_profiles").insert({
+      owner_id: owner,
+      zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+    });
+    if (error && error.code !== "23505") throw error;
+    data = (await profile()).data;
+  }
+  if (!data) throw Error();
+  async function rows(table: string, order: string) {
+    const all = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data } = await client
+        .from(table)
+        .select()
+        .eq("owner_id", owner)
+        .order(order)
+        .range(offset, offset + 499)
+        .throwOnError();
+      all.push(...data);
+      if (data.length < 500) return all;
+    }
+  }
+  const [versions, days, meals] = await Promise.all([
+    rows("goal_versions", "revision"),
+    rows("daily_targets", "day"),
+    rows("meals", "id"),
+  ]);
+  return {
+    zone: data.zone,
+    goals: versions.map((v) => ({
+      start: v.starts,
+      values: v.nutrients,
+      plan: v.plan,
+    })),
+    targets: Object.fromEntries(days.map((d) => [d.day, d.nutrients])),
+    entries: meals.map((m) => ({
+      id: m.id,
+      name: m.name,
+      date: m.day,
+      time: m.eaten_at.slice(0, 5),
+      values: m.nutrients,
+    })),
+  };
+}
+export async function write(
+  owner: string,
+  action: () => PromiseLike<{ error: unknown }>,
+) {
+  if ((await client.auth.getSession()).data.session?.user.id !== owner)
+    throw Error();
+  const { error } = await action();
+  if (error) throw error;
+}
+export const addGoal = (owner: string, id: string, g: Goal) =>
+  client
+    .from("goal_versions")
+    .insert({
+      owner_id: owner,
+      id,
+      starts: g.start,
+      nutrients: g.values,
+      plan: g.plan,
+    });
+export function putMeal(owner: string, e: Entry, editing: boolean) {
+  const row = { name: e.name, eaten_at: e.time, nutrients: e.values };
+  const table = client.from("meals");
+  return editing
+    ? table.update(row).eq("owner_id", owner).eq("id", e.id).select().single()
+    : table.insert({ owner_id: owner, ...row, id: e.id, day: e.date });
+}
+export const removeMeal = (owner: string, id: string) =>
+  client
+    .from("meals")
+    .delete()
+    .eq("owner_id", owner)
+    .eq("id", id)
+    .select()
+    .single();

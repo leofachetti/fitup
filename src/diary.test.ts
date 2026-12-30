@@ -1,0 +1,71 @@
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+import { it, expect } from "vitest";
+it("fecha dias sem consumo, preserva versões e separa contas", async () => {
+  const db = new PGlite();
+  try {
+    const a = "00000000-0000-4000-8000-000000000001",
+      b = "00000000-0000-4000-8000-000000000002";
+    const nutrients = '{"kcal":2000,"proteina":100,"carbo":250,"gordura":60}';
+    const plan =
+      '{"profile":"Personalizado","unit":"g","amounts":[100,250,60]}';
+    await db.exec(`create role anon; create role authenticated;create schema auth;
+ create table auth.users(id uuid primary key);
+ insert into auth.users values ('${a}'),('${b}');
+ create function auth.uid() returns uuid language sql as $$select current_setting('app.uid')::uuid$$;
+ grant usage on schema auth to authenticated;`);
+    await db.exec(
+      readFileSync("supabase/migrations/20261230134611_diary.sql", "utf8"),
+    );
+    await db.exec(`set role authenticated;set app.uid='${a}';
+ insert into diary_profiles(zone) values ('UTC');
+ insert into meals(id,day,eaten_at,name,nutrients) values ('${a}',current_date-1,'10:30','Teste','${nutrients}');
+ insert into goal_versions(id,starts,nutrients,plan) values ('${a}',current_date,'${nutrients}','${plan}');`);
+    await expect(
+      db.exec(
+        `insert into goal_versions(id,starts,nutrients,plan) values ('${b}',current_date-1,'${nutrients}','${plan}')`,
+      ),
+    ).rejects.toThrow(/row-level/);
+    await expect(
+      db.exec("update goal_versions set starts=current_date"),
+    ).rejects.toThrow(/permission/);
+    await db.exec(`reset role; insert into goal_versions(id,starts,nutrients,plan) values ('${b}',current_date-2,'${nutrients}','${plan}');
+ select fitup_private.close_days();select fitup_private.close_days();
+ set role authenticated;update meals set name='Correção';`);
+    expect(
+      (
+        await db.query(
+          "select * from daily_targets where version_id='" + b + "'",
+        )
+      ).rows,
+    ).toHaveLength(2);
+    await db.exec(`set app.uid='${b}';delete from meals`);
+    for (const table of [
+      "daily_targets",
+      "goal_versions",
+      "diary_profiles",
+      "meals",
+    ]) {
+      expect((await db.query("select * from " + table)).rows).toHaveLength(0);
+      await db.exec("set role anon");
+      await expect(db.query("select * from " + table)).rejects.toThrow(
+        /permission/,
+      );
+      await db.exec("set role authenticated");
+    }
+    await db.exec(`set app.uid='${a}'`);
+    expect((await db.query("select name from meals")).rows).toEqual([
+      { name: "Correção" },
+    ]);
+  } finally {
+    await db.close();
+  }
+}, 30000);
+
+import { civil } from "./cloud";
+it("segue o fuso do perfil na virada do ano", () => {
+  expect(civil(new Date("2027-01-01T02:59:00Z"), "America/Fortaleza")).toEqual({
+    day: "2026-12-31",
+    time: "23:59",
+  });
+});

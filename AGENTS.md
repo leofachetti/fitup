@@ -38,3 +38,7 @@ Leia antes de alterar qualquer parte deste repositório. Atualize este arquivo q
 
 0.1 Infra, testes e regras de cálculo. 0.2 Login, isolamento, metas, diário manual e histórico. 0.3 Voz, correções e receitas. 0.4 Avaliações, importação privada, avatar e recordes. 0.5 Gráficos, retomada e revisão no Android. Registrar mudanças de escopo no README.
 Fora do escopo confirmado: fotos de evolução, coroa, animação de troféu, leitura de código de barras, reconhecimento por foto, água, Health Connect, sugestões automáticas e IA paga. Não habilitar sem decisão.
+
+## Implementação 0.2
+- Login por e-mail e senha. Modo Testar sem salvar separado da sessão. Nunca migrar registros da demonstração para uma conta. Manter as leituras e escritas limitadas ao titular por RLS e descartar estado ao trocar de usuário.
+- Fuso inicial do dispositivo gravado uma vez no perfil. Histórico diário pelo seletor de data. Versões de meta somente por inserção, desempate pela revisão. Fechamento no pg_cron a cada 15 minutos com reconstrução por vigência até a materialização. Não permitir alteração de dias encerrados pelas APIs de metas.
