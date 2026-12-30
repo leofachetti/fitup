@@ -1,24 +1,25 @@
 export const labels = {
   arm_r: "Braço D",
   arm_l: "Braço E",
-  waist: "Cintura",
+  abdomen: "Abdômen",
   hip: "Quadril",
   thigh_r: "Coxa D",
   thigh_l: "Coxa E",
-  abdomen: "Abdômen",
   weight: "Peso",
 };
 export type Key = keyof typeof labels;
 export const keys = Object.keys(labels) as Key[];
-export type Assessment = { id: string; day: string; note: string } & Record<
-  Key,
-  number | null
->;
+export type Assessment = {
+  legacyWaist?: boolean;
+  id: string;
+  day: string;
+  note: string;
+} & Record<Key, number | null>;
 export type Rule = "min" | "max" | "off";
 export type Pref = {
   avatar: "masculino" | "feminino";
   color: "preto" | "azul" | "verde";
-  criteria: Partial<Record<Key, Rule>>;
+  criteria: Partial<Record<Key | "waist", Rule>>;
 };
 export const defaults: Pref = {
   avatar: "masculino",
@@ -28,11 +29,8 @@ export const defaults: Pref = {
 export function rule(pref: Pref, k: Key): Rule {
   return (
     pref.criteria[k] ??
-    (k === "weight"
-      ? "off"
-      : ["hip", "waist", "abdomen"].includes(k)
-        ? "min"
-        : "max")
+    (k === "abdomen" ? pref.criteria.waist : undefined) ??
+    (k === "weight" ? "off" : ["hip", "abdomen"].includes(k) ? "min" : "max")
   );
 }
 export function score(rows: Assessment[], k: Key, pref: Pref) {
@@ -50,3 +48,22 @@ export const unit = (k: Key) => (k === "weight" ? "kg" : "cm");
 export const fmt = (v: number) =>
   v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 export const br = (s: string) => s.split("-").reverse().join("/");
+
+// The original waist series was measured at the navel. Keep old rows editable
+// in their original column so a read never rewrites a historical assessment.
+export function fromStorage({
+  waist,
+  ...row
+}: Assessment & { waist: number | null }): Assessment {
+  return { ...row, abdomen: waist ?? row.abdomen, legacyWaist: waist != null };
+}
+export function toStorage<T extends { abdomen: number | null }>(
+  values: T,
+  legacyWaist?: boolean,
+) {
+  if (!legacyWaist) return values;
+  const { abdomen, ...rest } = values;
+  return abdomen == null
+    ? { ...rest, waist: null, abdomen: null }
+    : { ...rest, waist: abdomen };
+}

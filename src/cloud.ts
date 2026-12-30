@@ -1,4 +1,4 @@
-import { defaults } from "./measures";
+import { defaults, fromStorage } from "./measures";
 import { createClient } from "@supabase/supabase-js";
 import type { Entry, Goal, Values } from "./domain";
 
@@ -83,7 +83,7 @@ export async function loadDiary(owner: string): Promise<Diary> {
   );
   return {
     zone: data.zone,
-    assessments,
+    assessments: assessments.map(fromStorage),
     pref: pref.data ?? defaults,
     recipes: recipes.map((r) => ({
       name: r.name,

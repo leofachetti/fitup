@@ -186,7 +186,8 @@ test("avaliações parciais, recordes, edição retroativa e avatar", async ({
     await page.getByText("Nova avaliação").click();
     await page.getByLabel("Data da avaliação").fill(day);
     await page.getByLabel("Braço D").fill(v);
-    await page.getByLabel("Cintura").fill("90");
+    await expect(page.getByLabel("Cintura")).toHaveCount(0);
+    await page.getByLabel("Abdômen (cm)").fill("90");
     await page.getByText("Salvar avaliação").click();
   }
   await expect(page.getByText("-1,1 cm")).toBeVisible();

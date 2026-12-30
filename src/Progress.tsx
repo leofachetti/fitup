@@ -1,3 +1,4 @@
+import { toStorage } from "./measures";
 import { useState } from "react";
 import { client, type Diary, type write } from "./cloud";
 import {
@@ -83,18 +84,24 @@ export function Progress({ owner, initial, today, persist }: Props) {
         "Use medidas positivas de até quatro dígitos e duas casas decimais.",
       );
     const values = { day, note, ...fields },
-      next = { ...values, id: editing?.id ?? id };
+      next = {
+        ...values,
+        legacyWaist: editing?.legacyWaist && fields.abdomen != null,
+        id: editing?.id ?? id,
+      };
     persist(
       () =>
         editing
           ? client
               .from("assessments")
-              .update(values)
+              .update(toStorage(values, editing.legacyWaist))
               .eq("owner_id", owner)
               .eq("id", editing.id)
               .select()
               .single()
-          : client.from("assessments").insert({ ...next, owner_id: owner }),
+          : client
+              .from("assessments")
+              .insert({ ...values, id: next.id, owner_id: owner }),
       () => {
         setRows([...rows.filter((x) => x.id !== next.id), next]);
         select(next.id);
@@ -121,13 +128,14 @@ export function Progress({ owner, initial, today, persist }: Props) {
             defaultValue={editing?.day ?? today}
           />
         </label>
-        <p className="mt-3 text-sm">Deixe em branco o que não mediu.</p>
+        <p className="mt-3 text-sm">
+          Meça o abdômen na altura do umbigo. Deixe em branco o que não mediu.
+        </p>
         <div className="grid grid-cols-2 gap-x-3">
           {(
             [
               "weight",
               "abdomen",
-              "waist",
               "hip",
               "arm_r",
               "arm_l",
@@ -380,7 +388,7 @@ export function Progress({ owner, initial, today, persist }: Props) {
           {[
             [female ? 146 : 137, 115],
             [female ? 214 : 223, 115],
-            [162, 151],
+            [178, female ? 148 : 156],
             [206, 186],
             [155, female ? 228 : 244],
             [205, female ? 228 : 244],
@@ -437,7 +445,7 @@ export function Progress({ owner, initial, today, persist }: Props) {
           {marker("weight", 6)}
         </div>
       </div>
-      {marker("abdomen", 7)}
+
       {row && (
         <button className="note" onClick={() => begin(row)}>
           ✎ {row.note || "Adicionar observação"}

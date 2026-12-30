@@ -1,4 +1,4 @@
-# FitUp • 0.4.0
+# FitUp • 0.4.1
 
 [Abrir FitUp](https://leofachetti.github.io/fitup/)
 Entre com e-mail e senha ou escolha Testar sem salvar. A demonstração perde os dados ao recarregar ou sair. Os dados do diário conectado ficam no Supabase. O primeiro acesso fixa o fuso do dispositivo no perfil. Ao trocar de dispositivo, recarregue para atualizar os dados.
@@ -37,3 +37,6 @@ Usar repositório próprio e selecionar GitHub Actions como origem do Pages. Nã
 - Use Evolução → Nova avaliação para digitar dados de hoje ou do passado. A entrada é manual por escolha do usuário. Sem importação de planilha. Use Ver histórico para editar ou excluir uma avaliação. As observações são privadas.
 - Toque no retrato para escolher entre seis visuais e definir os critérios de comparação. Cada medida precisa de dois registros para ganhar estrela. A melhor marca inclui empates e é recalculada após edição ou exclusão.
 - Para recuperar a versão anterior, reverter a interface sem remover avaliações nem preferências. Corrigir o banco em migration posterior. Gráficos e comparação com a retomada ficam para 0.5.
+
+## 0.4.1 • Medidas
+A série original de cintura representa o abdômen na altura do umbigo. A interface usa sete medidas. O histórico prioriza waist quando preenchido e usa abdomen nas demais datas. Sem migração destrutiva.

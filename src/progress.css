@@ -13,7 +13,6 @@
 .progressView .note,
 .podium,
 .proDate,
-.progressView .t7,
 .progressView .t6 {
   display: flex;
   align-items: center;
@@ -55,8 +54,7 @@
 }
 .proDate,
 .proActions button,
-.progressView .note,
-.progressView .t7 {
+.progressView .note {
   background: #fffbef;
   border-radius: 22px;
   box-shadow: 0 3px 7px #174c3f22;
@@ -133,7 +131,7 @@
 .model > .tag span {
   position: absolute;
   right: -1cqw;
-  top: -4cqw;
+  top: -6.5cqw;
   font-size: 8cqw;
   filter: drop-shadow(0 2px 1px #95600080);
 }
@@ -183,7 +181,6 @@
 .t6 b {
   display: none;
 }
-.progressView .t7,
 .progressView .note {
   width: 96%;
   margin: 2cqw auto;
