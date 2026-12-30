@@ -1,3 +1,4 @@
+import { Report } from "./Report";
 import { Progress } from "./Progress";
 import "./progress.css";
 import { Voice, Breakdown } from "./Voice";
@@ -315,6 +316,14 @@ function App({
               />
               <button onClick={() => select(today)}>Hoje</button>
             </div>
+            <Report
+              date={date}
+              today={today}
+              entries={entries}
+              goals={goals}
+              targets={initial.targets}
+              select={select}
+            />
             <section className="my-6">
               <h2 className="text-4xl">
                 {fmt.format(goal ? Math.abs(diff) : total.kcal)} kcal

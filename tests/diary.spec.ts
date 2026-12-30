@@ -16,7 +16,7 @@ test("meta e correção no celular", async ({ page }) => {
   await expect(page.getByText("200 kcal", { exact: true })).toBeVisible();
   await page.getByText(/Almoço/).click();
   await fill("2050");
-  await expect(page.getByText("acima da meta")).toBeVisible();
+  await expect(page.getByText("acima da meta", { exact: true })).toBeVisible();
   expect(
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(360);
@@ -242,4 +242,41 @@ test("abertura antes do JavaScript respeita movimento reduzido", async ({
       .locator(".launch-track")
       .evaluate((el) => getComputedStyle(el, "::after").animationName),
   ).toBe("none");
+});
+test("gráfico, comparação, retomada e resumo por mês", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Testar sem salvar").click();
+  await page.getByText("Resumo semanal e mensal").click();
+  await page.getByRole("button", { name: "Mês", exact: true }).click();
+  await expect(
+    page.getByRole("columnheader", { name: "Consumo" }),
+  ).toBeVisible();
+  await page.getByText("Evolução", { exact: true }).click();
+  for (const [date, value] of [
+    ["2024-01-01", "80"],
+    ["2024-02-01", "90"],
+    ["2024-03-01", "85"],
+  ]) {
+    await page.getByText("Nova avaliação").click();
+    await page.getByLabel("Data da avaliação").fill(date);
+    await page.getByLabel("Abdômen (cm)").fill(value);
+    await page.getByText("Salvar avaliação").click();
+  }
+  await page.getByLabel("Avaliação anterior").click();
+  await expect(page.getByText("Avaliação de 01/02/2024")).toBeVisible();
+  await page.getByLabel("Avaliação seguinte").click();
+  await page.getByLabel("Ver gráfico de Abdômen").click();
+  await page.getByText("Definir referências").click();
+  await page.getByLabel("Avaliação favorita").selectOption({ index: 3 });
+  await page.getByLabel("Início da retomada").selectOption({ index: 2 });
+  await page.getByText("Salvar referências").click();
+  await expect(page.getByText("50%", { exact: true })).toBeVisible();
+  await page.locator(".trend").screenshot({ path: "test-results/chart.png" });
+  await page.getByRole("button", { name: "01/02/2024" }).click();
+  await expect(page.getByText("0%", { exact: true })).toBeVisible();
+  await page.getByLabel("Medida", { exact: true }).selectOption("weight");
+  await expect(page.getByText("Sem medidas para o gráfico.")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(360);
 });

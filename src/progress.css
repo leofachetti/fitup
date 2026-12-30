@@ -209,3 +209,34 @@
   color: #451611;
   box-shadow: 0 3px 0 #be3f33;
 }
+.progressView .tag {
+  min-height: 0;
+  color: inherit;
+}
+.podium .tag {
+  background: none;
+  padding: 0;
+}
+.model > button.tag {
+  padding: 2cqw 0;
+}
+.progressView .dateArrow {
+  padding: 0;
+  width: 44px;
+  background: none;
+  line-height: 1;
+  font-size: 30px;
+}
+.dateArrow:disabled {
+  opacity: 0.3;
+}
+.progressView .model {
+  touch-action: pan-y pinch-zoom;
+}
+.progressView .podium .tag {
+  min-height: 44px;
+  position: relative;
+}
+.trend {
+  font-variant-numeric: tabular-nums;
+}

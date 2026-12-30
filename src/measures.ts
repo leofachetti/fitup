@@ -17,6 +17,8 @@ export type Assessment = {
 } & Record<Key, number | null>;
 export type Rule = "min" | "max" | "off";
 export type Pref = {
+  favorite_id?: string | null;
+  restart_id?: string | null;
   avatar: "masculino" | "feminino";
   color: "preto" | "azul" | "verde";
   criteria: Partial<Record<Key | "waist", Rule>>;

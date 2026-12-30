@@ -75,7 +75,7 @@ export async function loadDiary(owner: string): Promise<Diary> {
       rows("assessments", "day"),
       client
         .from("avatar_preferences")
-        .select("avatar,color,criteria")
+        .select("avatar,color,criteria,favorite_id,restart_id")
         .eq("user_id", owner)
         .maybeSingle()
         .throwOnError(),

@@ -1,5 +1,6 @@
 import { toStorage } from "./measures";
-import { useState } from "react";
+import { Trend } from "./Trend";
+import { useRef, useState } from "react";
 import { client, type Diary, type write } from "./cloud";
 import {
   br,
@@ -32,11 +33,13 @@ type Props = {
   persist: (action: Parameters<typeof write>[1], done: () => void) => void;
 };
 export function Progress({ owner, initial, today, persist }: Props) {
+  const [metric, pick] = useState<Key>("abdomen");
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const [rows, setRows] = useState(initial.assessments);
   const [pref, setPref] = useState(initial.pref);
   const [draft, change] = useState(pref);
   const [view, go] = useState<
-    "show" | "edit" | "history" | "settings" | "best"
+    "show" | "edit" | "history" | "settings" | "best" | "chart"
   >("show");
   const [selected, select] = useState<string>();
   const [editing, edit] = useState<Assessment>();
@@ -109,6 +112,27 @@ export function Progress({ owner, initial, today, persist }: Props) {
       },
     );
   }
+  if (view === "chart" && row)
+    return (
+      <Trend
+        rows={sorted}
+        current={row}
+        pref={pref}
+        metric={metric}
+        pick={pick}
+        select={select}
+        close={() => go("show")}
+        save={(next) =>
+          persist(
+            () =>
+              client
+                .from("avatar_preferences")
+                .upsert({ ...next, user_id: owner }),
+            () => setPref(next),
+          )
+        }
+      />
+    );
   if (view === "edit")
     return (
       <form
@@ -187,6 +211,15 @@ export function Progress({ owner, initial, today, persist }: Props) {
                       .single(),
                   () => {
                     setRows(rows.filter((x) => x.id !== editing.id));
+                    setPref({
+                      ...pref,
+                      favorite_id:
+                        pref.favorite_id === editing.id
+                          ? null
+                          : pref.favorite_id,
+                      restart_id:
+                        pref.restart_id === editing.id ? null : pref.restart_id,
+                    });
                     select(undefined);
                     go("show");
                   },
@@ -331,7 +364,21 @@ export function Progress({ owner, initial, today, persist }: Props) {
       b = record(k)?.[k],
       diff = b != null && v != null ? delta(v, b) : undefined;
     return (
-      <div key={k} className={"tag t" + i + (diff === 0 ? " gold" : "")}>
+      <button
+        type="button"
+        disabled={!row}
+        aria-label={
+          "Ver gráfico de " +
+          labels[k] +
+          (v == null ? ", sem dado" : ", " + fmt(v) + " " + unit(k))
+        }
+        onClick={() => {
+          pick(k);
+          go("chart");
+        }}
+        key={k}
+        className={"tag t" + i + (diff === 0 ? " gold" : "")}
+      >
         <b>{labels[k]}</b>
         <strong>{v == null ? "—" : fmt(v) + " " + unit(k)}</strong>
         {diff === 0 ? (
@@ -353,8 +400,13 @@ export function Progress({ owner, initial, today, persist }: Props) {
                 : "1ª medida"}
           </small>
         )}
-      </div>
+      </button>
     );
+  }
+  const index = sorted.indexOf(row);
+  function move(step: number) {
+    const next = sorted[index + step];
+    if (next) select(next.id);
   }
   const female = pref.avatar === "feminino";
   return (
@@ -372,8 +424,30 @@ export function Progress({ owner, initial, today, persist }: Props) {
           <span>✎</span>
         </button>
       </div>
-      <div className="proDate">
-        {row ? "Avaliação de " + br(row.day) : "Sua primeira avaliação"}
+      <div className="flex justify-center items-center">
+        {sorted.length > 1 && (
+          <button
+            className="dateArrow"
+            aria-label="Avaliação anterior"
+            disabled={index === sorted.length - 1}
+            onClick={() => move(1)}
+          >
+            ‹
+          </button>
+        )}
+        <div aria-live="polite" className="proDate">
+          {row ? "Avaliação de " + br(row.day) : "Sua primeira avaliação"}
+        </div>
+        {sorted.length > 1 && (
+          <button
+            className="dateArrow"
+            aria-label="Avaliação seguinte"
+            disabled={index === 0}
+            onClick={() => move(-1)}
+          >
+            ›
+          </button>
+        )}
       </div>
       <p className="text-center font-bold">
         {count
@@ -382,7 +456,29 @@ export function Progress({ owner, initial, today, persist }: Props) {
             ? "Compare a partir da 2ª avaliação"
             : "Diferença para cada recorde"}
       </p>
-      <div className="model">
+      <div
+        className="model"
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          touch.current =
+            e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+        }}
+        onTouchCancel={() => {
+          touch.current = null;
+        }}
+        onTouchEnd={(e) => {
+          const t = e.changedTouches[0],
+            origin = touch.current;
+          touch.current = null;
+          if (!origin) return;
+          const dx = t.clientX - origin.x;
+          if (
+            Math.abs(dx) > 48 &&
+            Math.abs(dx) > 1.6 * Math.abs(t.clientY - origin.y)
+          )
+            move(dx > 0 ? 1 : -1);
+        }}
+      >
         <img className="figure" src={image(pref)} alt="" />
         <svg viewBox="0 0 360 360" aria-hidden="true">
           {[
@@ -446,6 +542,11 @@ export function Progress({ owner, initial, today, persist }: Props) {
         </div>
       </div>
 
+      {row && (
+        <p className="text-center text-sm my-2">
+          Toque em uma medida para ver o gráfico
+        </p>
+      )}
       {row && (
         <button className="note" onClick={() => begin(row)}>
           ✎ {row.note || "Adicionar observação"}

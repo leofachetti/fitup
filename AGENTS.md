@@ -53,3 +53,8 @@ Fora do escopo confirmado: fotos de evolução, coroa, animação de troféu, le
 
 ## Abertura 0.4.2
 Manter uma única abertura com a marca FitUp desde o HTML inicial até a primeira tela pronta. Enquanto a sessão e o diário carregam, Account retorna null e o seletor #root:empty exibe a abertura. Não inserir conteúdo provisório na raiz, simular percentuais ou atrasar a entrada. Respeitar a preferência de movimento reduzido.
+
+## Implementação 0.5
+- Nas sete medidas, permitir abrir o gráfico pelo avatar ou pelo peso no pódio. Preservar intervalos reais de tempo e lacunas. Comparar com a avaliação anterior, recorde, favorita e início da retomada.
+- Favorita e início são escolhas explícitas por conta. Um novo recorde não muda a favorita. Calcular (atual − início) / (favorita − início) por medida sem limitar a 0–100%. Omitir quando indefinido. O resultado representa distância até a referência pessoal, sem interpretação clínica.
+- Resumos de calorias e macros usam semana de segunda a domingo ou mês civil no fuso do diário, até hoje. Respeitar as metas congeladas por dia e as versões por vigência. Indicar dias sem registro e excluir dias sem meta do saldo.
