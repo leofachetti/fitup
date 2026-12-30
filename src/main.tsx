@@ -1,3 +1,4 @@
+import { useNavigation } from "./navigation";
 import { Report } from "./Report";
 import { Progress } from "./Progress";
 import "./progress.css";
@@ -72,11 +73,19 @@ function App({
   const [entries, setEntries] = useState<Entry[]>(initial.entries);
   const [recipes, setRecipes] = useState(initial.recipes);
   const [undo, setUndo] = useState<Entry>();
-  const [mode, open] = useState<"goal" | "entry" | "voice" | "recipes" | null>(
-    null,
-  );
-  const [progress, toggle] = useState(false);
-  const [editing, edit] = useState<Entry>();
+  const {
+    correcting,
+    mode,
+    progress,
+    view,
+    push: open,
+    tab: toggle,
+    go,
+    back,
+    finish,
+  } = useNavigation();
+  const [editId, edit] = useState<string>();
+  const editing = correcting ? entries.find((e) => e.id === editId) : undefined;
   useEffect(() => {
     const timer = setInterval(() => {
       const next = nowInProfile().day;
@@ -89,11 +98,12 @@ function App({
   }, [today, mode, date]);
   const goal = initial.targets[date] ?? effective(goals, date),
     total = sum(entries, date);
-  function close() {
+  useEffect(() => {
     warn("");
     renew(crypto.randomUUID());
-    open(null);
-    edit(undefined);
+  }, [mode, view, progress]);
+  function close() {
+    back();
   }
   const active = effective(goals, today);
   function storeMeal(entry: Entry) {
@@ -106,7 +116,7 @@ function App({
             : [...entries, entry],
         );
         setUndo(editing ? undefined : entry);
-        close();
+        finish();
       },
     );
   }
@@ -184,6 +194,9 @@ function App({
             initial={initial}
             today={today}
             persist={persist}
+            view={view}
+            go={go}
+            backOne={close}
           />
         </div>
         {progress && !mode ? null : mode === "goal" ? (
@@ -201,7 +214,7 @@ function App({
                 () => {
                   setGoals(schedule(goals, next, now));
                   select(now);
-                  close();
+                  finish();
                 },
               );
             }}
@@ -217,7 +230,7 @@ function App({
                 () => addRecipe(owner, { ...r, id: request }),
                 () => {
                   setRecipes([...recipes, { ...r, id: request }]);
-                  close();
+                  finish();
                 },
               )
             }
@@ -404,8 +417,8 @@ function App({
                   <button
                     className="grow wrap-anywhere"
                     onClick={() => {
-                      edit(e);
-                      open("entry");
+                      edit(e.id);
+                      open("modify");
                     }}
                   >
                     {e.time} · {e.name} · {fmt.format(e.values.kcal)} kcal

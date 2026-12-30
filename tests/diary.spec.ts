@@ -280,3 +280,51 @@ test("gráfico, comparação, retomada e resumo por mês", async ({ page }) => {
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(360);
 });
+
+test("Voltar do sistema preserva avaliação e percorre uma tela por vez", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByText("Testar sem salvar").click();
+  const home = page.getByRole("button", { name: "Registrar por voz" });
+  await expect(home).toBeVisible();
+  const base = await page.evaluate(() => history.state.depth);
+  await page.getByText("Evolução", { exact: true }).click();
+  for (const day of ["2024-01-01", "2024-02-01"]) {
+    await page.getByText("Nova avaliação").click();
+    await page.getByLabel("Data da avaliação").fill(day);
+    await page.getByLabel("Braço D").fill("32");
+    await page.getByText("Salvar avaliação").click();
+  }
+  await page.getByLabel("Avaliação anterior").click();
+  const original = page.getByText("Avaliação de 01/01/2024");
+  await expect(original).toBeVisible();
+  await page.getByLabel("Ver gráfico de Braço D").click();
+  await page.getByRole("button", { name: "01/02/2024" }).click();
+  await page.goBack();
+  await expect(original).toBeVisible();
+  await page.goForward();
+  await expect(page.getByText("Minha evolução")).toBeVisible();
+  await page.getByText("Voltar", { exact: true }).click();
+  await expect(original).toBeVisible();
+  await page.getByText("Ver histórico").click();
+  await page.getByText("Editar", { exact: true }).first().click();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Histórico" })).toBeVisible();
+  await page.goBack();
+  await expect(original).toBeVisible();
+  await page.goBack();
+  await expect(home).toBeVisible();
+  for (const title of [
+    "Definir meta",
+    "Registrar refeição",
+    "Receitas",
+    "Registrar por voz",
+  ]) {
+    await page.getByRole("button", { name: new RegExp(title) }).click();
+    await expect(home).toBeHidden();
+    await page.goBack();
+    await expect(home).toBeVisible();
+  }
+  expect(await page.evaluate(() => history.state.depth)).toBe(base);
+});

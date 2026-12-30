@@ -1,3 +1,4 @@
+import type { View } from "./navigation";
 import { toStorage } from "./measures";
 import { Trend } from "./Trend";
 import { useRef, useState } from "react";
@@ -27,20 +28,29 @@ function image(p: Pref) {
   );
 }
 type Props = {
+  view: View;
+  go: (v: View) => void;
+  backOne: () => void;
   owner: string;
   initial: Diary;
   today: string;
   persist: (action: Parameters<typeof write>[1], done: () => void) => void;
 };
-export function Progress({ owner, initial, today, persist }: Props) {
+export function Progress({
+  owner,
+  initial,
+  today,
+  persist,
+  view,
+  go,
+  backOne,
+}: Props) {
   const [metric, pick] = useState<Key>("abdomen");
   const touch = useRef<{ x: number; y: number } | null>(null);
   const [rows, setRows] = useState(initial.assessments);
   const [pref, setPref] = useState(initial.pref);
   const [draft, change] = useState(pref);
-  const [view, go] = useState<
-    "show" | "edit" | "history" | "settings" | "best" | "chart"
-  >("show");
+  const [chartId, choosePoint] = useState<string>();
   const [selected, select] = useState<string>();
   const [editing, edit] = useState<Assessment>();
   const [id, newId] = useState(() => crypto.randomUUID());
@@ -58,7 +68,7 @@ export function Progress({ owner, initial, today, persist }: Props) {
     go("edit");
   }
   const back = (
-    <button type="button" onClick={() => go("show")}>
+    <button type="button" onClick={backOne}>
       Voltar
     </button>
   );
@@ -116,12 +126,12 @@ export function Progress({ owner, initial, today, persist }: Props) {
     return (
       <Trend
         rows={sorted}
-        current={row}
+        current={sorted.find((x) => x.id === chartId) ?? row}
         pref={pref}
         metric={metric}
         pick={pick}
-        select={select}
-        close={() => go("show")}
+        select={choosePoint}
+        close={backOne}
         save={(next) =>
           persist(
             () =>
@@ -373,6 +383,7 @@ export function Progress({ owner, initial, today, persist }: Props) {
           (v == null ? ", sem dado" : ", " + fmt(v) + " " + unit(k))
         }
         onClick={() => {
+          choosePoint(row?.id);
           pick(k);
           go("chart");
         }}

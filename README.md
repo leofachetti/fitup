@@ -1,4 +1,4 @@
-# FitUp • 0.5.0
+# FitUp • 0.5.1
 
 [Abrir FitUp](https://leofachetti.github.io/fitup/)
 Entre com e-mail e senha ou escolha Testar sem salvar. A demonstração perde os dados ao recarregar ou sair. Os dados do diário conectado ficam no Supabase. O primeiro acesso fixa o fuso do dispositivo no perfil. Ao trocar de dispositivo, recarregue para atualizar os dados.
@@ -53,3 +53,7 @@ A retomada indica a fração da distância percorrida entre o valor inicial (0%)
 No diário, abra Resumo semanal e mensal. A semana começa na segunda-feira. O período vai até hoje ou até o fim do período selecionado. O consumo soma todos os registros. O saldo considera apenas dias com meta, inclusive os dias sem registro, cujo consumo lançado é zero.
 
 Aplicar a migration comparisons antes da interface. Para voltar, reverter apenas a interface e manter as colunas opcionais. Testes de tela em Chromium com largura de celular. A revisão em Android físico continua pendente.
+
+## Navegação • 0.5.1
+
+O gesto Voltar do Android e os botões Voltar percorrem o histórico da sessão. Ao sair do gráfico, a avaliação aberta no avatar é preservada. O Diário é a raiz. Nessa tela, Voltar mantém o comportamento normal do navegador. Voltar em um formulário descarta alterações ainda não salvas.

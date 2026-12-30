@@ -58,3 +58,7 @@ Manter uma única abertura com a marca FitUp desde o HTML inicial até a primeir
 - Nas sete medidas, permitir abrir o gráfico pelo avatar ou pelo peso no pódio. Preservar intervalos reais de tempo e lacunas. Comparar com a avaliação anterior, recorde, favorita e início da retomada.
 - Favorita e início são escolhas explícitas por conta. Um novo recorde não muda a favorita. Calcular (atual − início) / (favorita − início) por medida sem limitar a 0–100%. Omitir quando indefinido. O resultado representa distância até a referência pessoal, sem interpretação clínica.
 - Resumos de calorias e macros usam semana de segunda a domingo ou mês civil no fuso do diário, até hoje. Respeitar as metas congeladas por dia e as versões por vigência. Indicar dias sem registro e excluir dias sem meta do saldo.
+
+## Navegação 0.5.1
+- Registrar cada tela interna na History API. Gesto Voltar do Android e botão Voltar retornam uma etapa por vez. Gráfico → avaliação de origem → Diário. Edição aberta pelo histórico → histórico → avaliação. No Diário, permitir a saída normal. Não interceptar gestos da borda para simular o botão do sistema.
+- Nunca incluir dados pessoais em history.state ou na URL. Manter a seleção do gráfico independente da avaliação exibida no avatar. Testar navegação real do navegador, incluindo voltar após consultar outra data e após salvar.
