@@ -6,6 +6,7 @@ export type Goal = {
   values: Values;
 };
 export type Entry = {
+  parts?: import("./food").Part[];
   time?: string;
   id: string;
   date: string;

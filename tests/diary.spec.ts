@@ -69,6 +69,7 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
   const owner = crypto.randomUUID();
   const data: Record<string, any[]> = {
     diary_profiles: [],
+    recipe_versions: [],
     goal_versions: [],
     daily_targets: [
       {
@@ -128,4 +129,45 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
   await expect(page.getByText("1.300 kcal", { exact: true })).toBeVisible();
   await page.getByText("Sair").click();
   await expect(page.getByLabel("E-mail")).toBeVisible();
+});
+test("ditado, trecho desconhecido, desfazer e receita", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.SpeechRecognition = window.webkitSpeechRecognition = class {
+      start() {
+        this.onresult({
+          results: [
+            {
+              0: {
+                transcript:
+                  "100 gramas de frango mais 200 gramas de arroz integral",
+              },
+              isFinal: true,
+            },
+          ],
+        });
+        this.onend();
+      }
+      abort() {}
+    };
+  });
+  await page.goto("/");
+  await page.getByText("Testar sem salvar").click();
+  await page.getByText("Registrar por voz").click();
+  await expect(page.getByText("411 kcal", { exact: true })).toBeVisible();
+  const input = page.locator("textarea");
+  await input.fill("um ovo mais salada");
+  await expect(page.getByText("Confirmar refeição")).toBeDisabled();
+  await page.getByText("Ditar novamente").click();
+  await page.getByText("Confirmar refeição").click();
+  await page.getByText("Desfazer").click();
+  await expect(page.getByText("Nenhum registro neste dia.")).toBeVisible();
+  await page.getByText("Receitas", { exact: true }).click();
+  await page.getByLabel("Nome da receita").fill("Meu café");
+  await page.getByLabel("Rendimento").fill("2");
+  await input.fill("dois ovos");
+  await page.getByText("Salvar receita").click();
+  await page.getByText("Receitas", { exact: true }).click();
+  await page.getByText("Usar receita").click();
+  await page.getByText("Confirmar refeição").click();
+  await expect(page.getByText(/Meu café · 77,5 kcal/)).toBeVisible();
 });

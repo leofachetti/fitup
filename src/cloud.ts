@@ -25,6 +25,7 @@ export function civil(now: Date, zone: string) {
   };
 }
 export type Diary = {
+  recipes: import("./food").Recipe[];
   zone: string;
   goals: Goal[];
   targets: Record<string, Values>;
@@ -62,13 +63,20 @@ export async function loadDiary(owner: string): Promise<Diary> {
       if (data.length < 500) return all;
     }
   }
-  const [versions, days, meals] = await Promise.all([
+  const [versions, days, meals, recipes] = await Promise.all([
     rows("goal_versions", "revision"),
     rows("daily_targets", "day"),
     rows("meals", "id"),
+    rows("recipe_versions", "revision"),
   ]);
   return {
     zone: data.zone,
+    recipes: recipes.map((r) => ({
+      name: r.name,
+      id: r.id,
+      parts: r.parts,
+      portions: r.portions,
+    })),
     goals: versions.map((v) => ({
       start: v.starts,
       values: v.nutrients,
@@ -77,6 +85,7 @@ export async function loadDiary(owner: string): Promise<Diary> {
     targets: Object.fromEntries(days.map((d) => [d.day, d.nutrients])),
     entries: meals.map((m) => ({
       id: m.id,
+      parts: m.parts ?? undefined,
       name: m.name,
       date: m.day,
       time: m.eaten_at.slice(0, 5),
@@ -94,17 +103,20 @@ export async function write(
   if (error) throw error;
 }
 export const addGoal = (owner: string, id: string, g: Goal) =>
-  client
-    .from("goal_versions")
-    .insert({
-      owner_id: owner,
-      id,
-      starts: g.start,
-      nutrients: g.values,
-      plan: g.plan,
-    });
+  client.from("goal_versions").insert({
+    owner_id: owner,
+    id,
+    starts: g.start,
+    nutrients: g.values,
+    plan: g.plan,
+  });
 export function putMeal(owner: string, e: Entry, editing: boolean) {
-  const row = { name: e.name, eaten_at: e.time, nutrients: e.values };
+  const row = {
+    parts: e.parts ?? null,
+    name: e.name,
+    eaten_at: e.time,
+    nutrients: e.values,
+  };
   const table = client.from("meals");
   return editing
     ? table.update(row).eq("owner_id", owner).eq("id", e.id).select().single()
@@ -118,3 +130,5 @@ export const removeMeal = (owner: string, id: string) =>
     .eq("id", id)
     .select()
     .single();
+export const addRecipe = (owner: string, r: import("./food").Recipe) =>
+  client.from("recipe_versions").insert({ ...r, owner_id: owner });

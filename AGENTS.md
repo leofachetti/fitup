@@ -42,3 +42,7 @@ Fora do escopo confirmado: fotos de evolução, coroa, animação de troféu, le
 ## Implementação 0.2
 - Login por e-mail e senha. Modo Testar sem salvar separado da sessão. Nunca migrar registros da demonstração para uma conta. Manter as leituras e escritas limitadas ao titular por RLS e descartar estado ao trocar de usuário.
 - Fuso inicial do dispositivo gravado uma vez no perfil. Histórico diário pelo seletor de data. Versões de meta somente por inserção, desempate pela revisão. Fechamento no pg_cron a cada 15 minutos com reconstrução por vigência até a materialização. Não permitir alteração de dias encerrados pelas APIs de metas.
+
+## Implementação 0.3
+- Conferência obrigatória antes de registrar por voz. Mostrar preparo e unidades adotados, bloquear trechos desconhecidos e oferecer ditado pelo teclado. Não persistir transcrições nem áudio. Catálogo e limites no README.
+- Cada receita tem rendimento em porções e versões somente por inserção. Ao consumir, congelar quantidades, fontes, identificadores de versões e totais no lançamento. Correção manual dos totais substitui os itens, com aviso. Manter testes com fala simulada e validar também no Android quando disponível.

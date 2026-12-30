@@ -1,3 +1,6 @@
+import { Voice, Breakdown } from "./Voice";
+import { totals } from "./food";
+import { addRecipe } from "./cloud";
 import { GoalForm } from "./GoalForm";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -64,7 +67,11 @@ function App({
   const [date, select] = useState(today);
   const [goals, setGoals] = useState<Goal[]>(initial.goals);
   const [entries, setEntries] = useState<Entry[]>(initial.entries);
-  const [mode, open] = useState<"goal" | "entry" | null>(null);
+  const [recipes, setRecipes] = useState(initial.recipes);
+  const [undo, setUndo] = useState<Entry>();
+  const [mode, open] = useState<"goal" | "entry" | "voice" | "recipes" | null>(
+    null,
+  );
   const [editing, edit] = useState<Entry>();
   useEffect(() => {
     const timer = setInterval(() => {
@@ -85,6 +92,29 @@ function App({
     edit(undefined);
   }
   const active = effective(goals, today);
+  function storeMeal(entry: Entry) {
+    persist(
+      () => putMeal(owner, entry, !!editing),
+      () => {
+        setEntries(
+          editing
+            ? entries.map((e) => (e.id === editing.id ? entry : e))
+            : [...entries, entry],
+        );
+        setUndo(editing ? undefined : entry);
+        close();
+      },
+    );
+  }
+  function discard(id: string) {
+    persist(
+      () => removeMeal(owner, id),
+      () => {
+        setEntries(entries.filter((a) => a.id !== id));
+        setUndo(undefined);
+      },
+    );
+  }
   function save(form: HTMLFormElement) {
     const data = new FormData(form);
     const values = Object.fromEntries(
@@ -98,17 +128,7 @@ function App({
         values,
         name: String(data.get("name")).trim(),
       };
-      persist(
-        () => putMeal(owner, entry, !!editing),
-        () => {
-          setEntries(
-            editing
-              ? entries.map((e) => (e.id === editing.id ? entry : e))
-              : [...entries, entry],
-          );
-          close();
-        },
-      );
+      storeMeal(entry);
     }
   }
   const diff = (goal?.kcal ?? 0) - total.kcal;
@@ -157,6 +177,32 @@ function App({
               );
             }}
           />
+        ) : mode === "voice" || mode === "recipes" ? (
+          <Voice
+            close={close}
+            record={mode === "voice"}
+            recipes={recipes}
+            correction={!!editing}
+            saveRecipe={(r) =>
+              persist(
+                () => addRecipe(owner, { ...r, id: request }),
+                () => {
+                  setRecipes([...recipes, { ...r, id: request }]);
+                  close();
+                },
+              )
+            }
+            saveMeal={(name, parts) =>
+              storeMeal({
+                id: editing?.id ?? request,
+                name,
+                parts,
+                values: totals(parts),
+                date,
+                time: editing?.time ?? nowInProfile().time,
+              })
+            }
+          />
         ) : mode ? (
           <form
             onSubmit={(e) => {
@@ -165,6 +211,22 @@ function App({
             }}
           >
             <h2>{editing ? "Editar refeição" : "Nova refeição"}</h2>
+            {editing && (
+              <>
+                {editing.parts && (
+                  <>
+                    <Breakdown parts={editing.parts} />
+                    <p className="text-sm">
+                      Ao salvar manualmente, os totais substituem a lista de
+                      ingredientes.
+                    </p>
+                  </>
+                )}
+                <button type="button" onClick={() => open("voice")}>
+                  Corrigir por voz
+                </button>
+              </>
+            )}
             <label>
               Refeição
               <input
@@ -190,7 +252,7 @@ function App({
                 <input
                   name={f}
                   type="number"
-                  step="0.01"
+                  step="any"
                   inputMode="decimal"
                   required
                   min={0}
@@ -257,9 +319,42 @@ function App({
                 </div>
               ))}
             </section>
-            <button className="primary" onClick={() => open("entry")}>
-              + Registrar refeição
+            {undo?.date === date && (
+              <div className="flex items-center justify-between p-2 rounded-xl bg-green-100 mb-3">
+                <span role="status">Refeição salva</span>
+                <button className="underline" onClick={() => discard(undo.id)}>
+                  Desfazer
+                </button>
+              </div>
+            )}
+            <button
+              className="primary flex items-center justify-center gap-2"
+              onClick={() => open("voice")}
+            >
+              <svg
+                aria-hidden="true"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <rect x="9" y="2" width="6" height="13" rx="3" />
+                <path d="M5 10a7 7 0 0 0 14 0M12 17v5" />
+              </svg>{" "}
+              Registrar por voz
             </button>
+            <p className="text-xs my-2">
+              O navegador pode processar a fala online. O FitUp não guarda
+              áudio.
+            </p>
+            <div className="flex gap-2">
+              <button className="grow" onClick={() => open("entry")}>
+                + Registrar refeição
+              </button>
+              <button onClick={() => open("recipes")}>Receitas</button>
+            </div>
             <h2 className="mt-6">Refeições</h2>
             {!entries.some((e) => e.date === date) && (
               <p>Nenhum registro neste dia.</p>
@@ -280,11 +375,7 @@ function App({
                   </button>
                   <button
                     onClick={() =>
-                      confirm("Excluir esta refeição?") &&
-                      persist(
-                        () => removeMeal(owner, e.id),
-                        () => setEntries(entries.filter((a) => a.id !== e.id)),
-                      )
+                      confirm("Excluir esta refeição?") && discard(e.id)
                     }
                   >
                     Excluir

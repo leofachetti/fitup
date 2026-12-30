@@ -162,6 +162,7 @@ export function Account({
           goals: [],
           targets: {},
           entries: [],
+          recipes: [],
         },
         exit,
       )
