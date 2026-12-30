@@ -1,3 +1,4 @@
+import { defaults } from "./measures";
 import { useState, useEffect, type ReactNode } from "react";
 import { client, loadDiary, type Diary } from "./cloud";
 
@@ -163,6 +164,8 @@ export function Account({
           targets: {},
           entries: [],
           recipes: [],
+          assessments: [],
+          pref: defaults,
         },
         exit,
       )

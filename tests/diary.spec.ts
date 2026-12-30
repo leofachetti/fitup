@@ -70,6 +70,8 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
   const data: Record<string, any[]> = {
     diary_profiles: [],
     recipe_versions: [],
+    assessments: [],
+    avatar_preferences: [],
     goal_versions: [],
     daily_targets: [
       {
@@ -170,4 +172,46 @@ test("ditado, trecho desconhecido, desfazer e receita", async ({ page }) => {
   await page.getByText("Usar receita").click();
   await page.getByText("Confirmar refeição").click();
   await expect(page.getByText(/Meu café · 77,5 kcal/)).toBeVisible();
+});
+test("avaliações parciais, recordes, edição retroativa e avatar", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByText("Testar sem salvar").click();
+  await page.getByText("Evolução").click();
+  for (const [day, v] of [
+    ["2022-02-10", "32,1"],
+    ["2022-03-03", "31"],
+  ]) {
+    await page.getByText("Nova avaliação").click();
+    await page.getByLabel("Data da avaliação").fill(day);
+    await page.getByLabel("Braço D").fill(v);
+    await page.getByLabel("Cintura").fill("90");
+    await page.getByText("Salvar avaliação").click();
+  }
+  await expect(page.getByText("-1,1 cm")).toBeVisible();
+  await expect(page.getByText("Recorde", { exact: true })).toHaveCount(1);
+  await page
+    .locator(".progressView")
+    .screenshot({ path: "test-results/progress.png" });
+  await page.getByText("Ver histórico").click();
+  await page.getByText("Editar", { exact: true }).last().click();
+  await page.getByLabel("Braço D").fill("30");
+  await page.getByText("Salvar avaliação").click();
+  await page.getByText("Voltar à última avaliação").click();
+  await expect(page.getByText("Recorde", { exact: true })).toHaveCount(2);
+  await page.getByLabel("Configurar avatar").click();
+  await page.getByLabel("feminino azul").click();
+  await page.getByText("Salvar preferências").click();
+  await page.locator(".figure").evaluate((el: HTMLImageElement) => el.decode());
+  await page
+    .locator(".progressView")
+    .screenshot({ path: "test-results/female.png" });
+  await expect(page.locator(".figure")).toHaveAttribute(
+    "src",
+    "./atleta-4.webp",
+  );
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(360);
 });

@@ -1,3 +1,4 @@
+import { defaults } from "./measures";
 import { createClient } from "@supabase/supabase-js";
 import type { Entry, Goal, Values } from "./domain";
 
@@ -25,6 +26,8 @@ export function civil(now: Date, zone: string) {
   };
 }
 export type Diary = {
+  assessments: import("./measures").Assessment[];
+  pref: import("./measures").Pref;
   recipes: import("./food").Recipe[];
   zone: string;
   goals: Goal[];
@@ -63,14 +66,25 @@ export async function loadDiary(owner: string): Promise<Diary> {
       if (data.length < 500) return all;
     }
   }
-  const [versions, days, meals, recipes] = await Promise.all([
-    rows("goal_versions", "revision"),
-    rows("daily_targets", "day"),
-    rows("meals", "id"),
-    rows("recipe_versions", "revision"),
-  ]);
+  const [versions, days, meals, recipes, assessments, pref] = await Promise.all(
+    [
+      rows("goal_versions", "revision"),
+      rows("daily_targets", "day"),
+      rows("meals", "id"),
+      rows("recipe_versions", "revision"),
+      rows("assessments", "day"),
+      client
+        .from("avatar_preferences")
+        .select("avatar,color,criteria")
+        .eq("user_id", owner)
+        .maybeSingle()
+        .throwOnError(),
+    ],
+  );
   return {
     zone: data.zone,
+    assessments,
+    pref: pref.data ?? defaults,
     recipes: recipes.map((r) => ({
       name: r.name,
       id: r.id,

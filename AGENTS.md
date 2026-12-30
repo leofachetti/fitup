@@ -27,7 +27,7 @@ Leia antes de alterar qualquer parte deste repositório. Atualize este arquivo q
 
 ## Evolução corporal
 
-- Avaliações parciais por voz ou formulário, inclusive retroativas, editáveis, com data e observação livre (academia, personal, contexto) editável por lápis ou voz. Peso em kg, cintura e abdômen separados, quadril, braços e coxas direito/esquerdo em cm. Estender para peitoral, panturrilhas D/E, gordura percentual e medidas personalizadas. Importar as seis avaliações da planilha original somente para a conta correta em ambiente privado, com prévia e deduplicação. Preservar datas, notas e lacunas. Não completar o peso ausente. Não inferir abdômen da cintura.
+- Avaliações parciais por voz ou formulário, inclusive retroativas, editáveis, com data e observação livre (academia, personal, contexto) editável por lápis ou voz. Peso em kg, cintura e abdômen separados, quadril, braços e coxas direito/esquerdo em cm. Estender para peitoral, panturrilhas D/E, gordura percentual e medidas personalizadas. O usuário digitará as avaliações antigas manualmente. Não implementar importador de planilha. Preservar datas, notas e lacunas. Não completar o peso ausente. Não inferir abdômen da cintura.
 - Última avaliação como padrão. Mostrar data, diferenças assinadas para a melhor marca de cada região e contagem de recordes. Não combinar datas como se fossem uma avaliação real. Critério por medida configurável. Padrão maior para membros (negativo desfavorável), menor para cintura/quadril (positivo desfavorável), peso conforme objetivo individual. Diferença = valor exibido menos referência. Usar vermelho escuro sobre rosa para desfavorável, verde para favorável, rótulos e sinais além da cor. Igualar ou superar melhor marca ganha estrela dourada, borda dourada e selo Recorde. Sem dados suficientes sinalizar ausência. Recalcular marcos após edição.
 - Disponibilizar histórico em tabela e gráfico ao tocar na medida, deslizar entre avaliações. Comparações distintas com avaliação anterior, avaliação favorita e início da retomada. Proposta para retomada: percentual por medida (atual − início)/(referência − início) × 100, tratar denominador zero ou dados ausentes. Não apresentar isso como percentual de saúde ou massa muscular.
 - Tela Meu progresso segue última revisão com marcadores nas coxas. Fundo menta/creme, folhas, troféu, data, avatar 3D ilustrativo central em regata clara no pódio. Miniatura do próprio avatar com lápis no alto à direita abre configuração simples na tela. Masculino/feminino e detalhes da roupa, calçado, relógio e logo em preto, azul ou verde. Preferência individual não afeta medições. Manter verde da interface.
@@ -36,7 +36,7 @@ Leia antes de alterar qualquer parte deste repositório. Atualize este arquivo q
 
 ## Sequência proposta
 
-0.1 Infra, testes e regras de cálculo. 0.2 Login, isolamento, metas, diário manual e histórico. 0.3 Voz, correções e receitas. 0.4 Avaliações, importação privada, avatar e recordes. 0.5 Gráficos, retomada e revisão no Android. Registrar mudanças de escopo no README.
+0.1 Infra, testes e regras de cálculo. 0.2 Login, isolamento, metas, diário manual e histórico. 0.3 Voz, correções e receitas. 0.4 Avaliações manuais, avatar e recordes. 0.5 Gráficos, retomada e revisão no Android. Registrar mudanças de escopo no README.
 Fora do escopo confirmado: fotos de evolução, coroa, animação de troféu, leitura de código de barras, reconhecimento por foto, água, Health Connect, sugestões automáticas e IA paga. Não habilitar sem decisão.
 
 ## Implementação 0.2
@@ -46,3 +46,7 @@ Fora do escopo confirmado: fotos de evolução, coroa, animação de troféu, le
 ## Implementação 0.3
 - Conferência obrigatória antes de registrar por voz. Mostrar preparo e unidades adotados, bloquear trechos desconhecidos e oferecer ditado pelo teclado. Não persistir transcrições nem áudio. Catálogo e limites no README.
 - Cada receita tem rendimento em porções e versões somente por inserção. Ao consumir, congelar quantidades, fontes, identificadores de versões e totais no lançamento. Correção manual dos totais substitui os itens, com aviso. Manter testes com fala simulada e validar também no Android quando disponível.
+
+## Implementação 0.4
+- Lançamento manual, inclusive retroativo. Uma avaliação por dia civil e por conta. Para corrigir uma data existente, editar pelo histórico. Nunca preencher lacunas com outras datas. Preservar a avaliação selecionada ao editar e abrir a mais recente ao carregar.
+- O recorde individual requer duas datas com aquela medida. Comparar com todo o histórico e contar empates. Abdômen começa com menor valor como referência. Peso começa sem comparação. O usuário pode escolher maior, menor ou sem comparação por medida nas configurações do avatar.

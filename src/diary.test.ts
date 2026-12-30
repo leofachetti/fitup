@@ -20,8 +20,16 @@ it("fecha dias sem consumo, preserva versões e separa contas", async () => {
     await db.exec(
       readFileSync("supabase/migrations/20261230153000_recipes.sql", "utf8"),
     );
+    for (const file of [
+      "20261230000100_preferences",
+      "20261230180000_assessments",
+    ])
+      await db.exec(
+        readFileSync("supabase/migrations/" + file + ".sql", "utf8"),
+      );
     await db.exec(`set role authenticated;set app.uid='${a}';
  insert into diary_profiles(zone) values ('UTC');
+ insert into assessments(owner_id,id,day,waist) values(auth.uid(),gen_random_uuid(),current_date-2,90);
  insert into recipe_versions(owner_id,id,name,portions,parts) values(auth.uid(),gen_random_uuid(),'Teste',2,'[{}]');
  insert into meals(id,day,eaten_at,name,nutrients) values ('${a}',current_date-1,'10:30','Teste','${nutrients}');
  insert into goal_versions(id,starts,nutrients,plan) values ('${a}',current_date,'${nutrients}','${plan}');`);
@@ -45,6 +53,7 @@ it("fecha dias sem consumo, preserva versões e separa contas", async () => {
     ).toHaveLength(2);
     await db.exec(`set app.uid='${b}';delete from meals`);
     for (const table of [
+      "assessments",
       "recipe_versions",
       "daily_targets",
       "goal_versions",

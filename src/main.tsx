@@ -1,3 +1,5 @@
+import { Progress } from "./Progress";
+import "./progress.css";
 import { Voice, Breakdown } from "./Voice";
 import { totals } from "./food";
 import { addRecipe } from "./cloud";
@@ -72,6 +74,7 @@ function App({
   const [mode, open] = useState<"goal" | "entry" | "voice" | "recipes" | null>(
     null,
   );
+  const [progress, toggle] = useState(false);
   const [editing, edit] = useState<Entry>();
   useEffect(() => {
     const timer = setInterval(() => {
@@ -157,7 +160,32 @@ function App({
           </p>
         )}
         <div className="mt-4" />
-        {mode === "goal" ? (
+        {!mode && (
+          <nav className="grid grid-cols-2 gap-2 mb-4">
+            {["Diário", "Evolução"].map((title, i) => (
+              <button
+                aria-pressed={progress === !!i}
+                className="aria-pressed:bg-green-900 aria-pressed:text-white"
+                key={title}
+                onClick={() => {
+                  warn("");
+                  toggle(!!i);
+                }}
+              >
+                {title}
+              </button>
+            ))}
+          </nav>
+        )}
+        <div hidden={!progress || !!mode}>
+          <Progress
+            owner={owner}
+            initial={initial}
+            today={today}
+            persist={persist}
+          />
+        </div>
+        {progress && !mode ? null : mode === "goal" ? (
           <GoalForm
             today={today}
             current={goals.find((g) => g.values === active)}
