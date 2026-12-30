@@ -1,6 +1,6 @@
 # FitUp • contrato do projeto
 
-Marca aprovada: FitUp. Usar o bíceps e a seta verde-limão sobre fundo escuro da opção EvoluiFit. Manter a interface verde e marfim. O nome técnico nutri-diario permanece no GitHub e no Supabase.
+Marca aprovada: FitUp. Usar o bíceps e a seta verde-limão sobre fundo escuro da opção EvoluiFit. Manter a interface verde e marfim. Repositório leofachetti/fitup, site https://leofachetti.github.io/fitup/ e projeto Supabase nutri-diario.
 Leia antes de alterar qualquer parte deste repositório. Atualize este arquivo quando houver nova decisão do usuário. Em conflito, vale a decisão explícita mais recente. Consulte README e histórico de releases para distinguir entregas de planos. Os critérios abaixo descrevem o produto, inclusive etapas ainda por fazer.
 
 ## Limites e entrega
