@@ -132,14 +132,20 @@ export function Account({
   useEffect(() => {
     if (!owner) return;
     let current = true;
+    const timeout = window.setTimeout(() => {
+      current = false;
+      fail(true);
+    }, 20000);
     loadDiary(owner)
       .then((d) => {
         if (current) show(d);
       })
       .catch(() => {
         if (current) fail(true);
-      });
+      })
+      .finally(() => window.clearTimeout(timeout));
     return () => {
+      window.clearTimeout(timeout);
       current = false;
     };
   }, [owner, attempt]);
@@ -153,7 +159,7 @@ export function Account({
         "Não foi possível sair. Verifique a conexão e tente novamente.",
       );
   };
-  if (owner === undefined) return <p role="status">Abrindo FitUp…</p>;
+  if (owner === undefined) return null;
   if (!owner)
     return demo ? (
       children(
@@ -174,19 +180,22 @@ export function Account({
     );
   if (failed)
     return (
-      <>
-        <p role="alert">Não foi possível carregar seu diário.</p>
+      <section className="min-h-[80dvh] grid content-center text-center gap-3">
+        <img src="./fitup-192.png" alt="" className="mx-auto mb-2" width="64" />
+        <h2>Seu diário não abriu</h2>
+        <p role="alert">Confira sua conexão e tente novamente.</p>
         <button
+          className="primary"
           onClick={() => {
             fail(false);
             retry(attempt + 1);
           }}
         >
           Tentar novamente
-        </button>{" "}
+        </button>
         <button onClick={exit}>Sair</button>
-      </>
+      </section>
     );
-  if (!data) return <p role="status">Carregando diário…</p>;
+  if (!data) return null;
   return children(owner, data, exit);
 }

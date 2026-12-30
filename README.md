@@ -1,4 +1,4 @@
-# FitUp • 0.4.1
+# FitUp • 0.4.2
 
 [Abrir FitUp](https://leofachetti.github.io/fitup/)
 Entre com e-mail e senha ou escolha Testar sem salvar. A demonstração perde os dados ao recarregar ou sair. Os dados do diário conectado ficam no Supabase. O primeiro acesso fixa o fuso do dispositivo no perfil. Ao trocar de dispositivo, recarregue para atualizar os dados.
@@ -40,3 +40,6 @@ Usar repositório próprio e selecionar GitHub Actions como origem do Pages. Nã
 
 ## 0.4.1 • Medidas
 A série original de cintura representa o abdômen na altura do umbigo. A interface usa sete medidas. O histórico prioriza waist quando preenchido e usa abdomen nas demais datas. Sem migração destrutiva.
+
+## 0.4.2 • Abertura
+A tela de abertura acompanha a inicialização e a busca do diário, sem atraso mínimo. Se a leitura do diário falhar ou passar de 20 segundos, a tela oferece nova tentativa.

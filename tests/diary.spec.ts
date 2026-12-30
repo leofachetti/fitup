@@ -67,6 +67,10 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
   page,
 }) => {
   const owner = crypto.randomUUID();
+  let resume!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
   const data: Record<string, any[]> = {
     diary_profiles: [],
     recipe_versions: [],
@@ -85,6 +89,7 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
     const req = route.request(),
       url = new URL(req.url());
     const key = url.pathname.split("/").pop()!;
+    if (key === "diary_profiles") await gate;
     if (key === "token")
       return route.fulfill({
         json: {
@@ -112,6 +117,13 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
   await page.getByLabel("E-mail").fill(owner + "@example.invalid");
   await page.getByLabel("Senha").fill(crypto.randomUUID());
   await page.getByText("Entrar", { exact: true }).click();
+  await expect(page.locator(".launch")).toBeVisible();
+  await page
+    .locator(".launch img")
+    .evaluate((img: HTMLImageElement) => img.decode());
+  await page.screenshot({ path: "test-results/launch.png" });
+  resume();
+  await expect(page.locator(".launch")).toBeHidden();
   await page.getByText("Definir meta").click();
   await page.getByLabel("Calorias por dia").fill("2100");
   await page.getByText("Salvar").click();
@@ -215,4 +227,19 @@ test("avaliações parciais, recordes, edição retroativa e avatar", async ({
   expect(
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(360);
+});
+
+test("abertura antes do JavaScript respeita movimento reduzido", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/*.js", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByRole("status")).toContainText("Preparando seu diário");
+  await expect(page.locator(".launch")).toBeVisible();
+  expect(
+    await page
+      .locator(".launch-track")
+      .evaluate((el) => getComputedStyle(el, "::after").animationName),
+  ).toBe("none");
 });
