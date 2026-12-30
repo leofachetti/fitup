@@ -10,7 +10,7 @@
 }
 .calories span {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   font-size: 19px;
   color: #d3efbf;
@@ -20,15 +20,29 @@
   background: transparent;
   color: white;
   border: none;
-  border-radius: 4px;
+  outline: none;
+  caret-color: #c6f593;
   padding: 0;
   font-weight: 750;
   font-size: 36px;
   line-height: 1.2;
 }
+.calories input:placeholder-shown {
+  font-size: 19px;
+  font-weight: 450;
+}
 .calories input::placeholder {
-  color: #c3d6be;
-  font-size: 28px;
+  color: #c5dccb;
+  opacity: 1;
+}
+.goal .calories:focus-within {
+  outline: 2px solid #477955;
+  outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  .goal .calories:focus-within {
+    outline-color: Highlight;
+  }
 }
 .goal .objective,
 .goal .start,

@@ -84,7 +84,7 @@ export function GoalForm({
             step="0.01"
             inputMode="decimal"
             required
-            placeholder="Ex. 2300"
+            placeholder="Digite sua meta"
             value={cal}
             onChange={(e) => setCal(e.target.value)}
           />
