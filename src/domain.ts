@@ -1,6 +1,10 @@
 export const fields = ["kcal", "proteina", "carbo", "gordura"] as const;
 export type Values = Record<(typeof fields)[number], number>;
-export type Goal = { start: string; values: Values };
+export type Goal = {
+  plan?: import("./macros").Plan;
+  start: string;
+  values: Values;
+};
 export type Entry = { id: string; date: string; name: string; values: Values };
 export function effective(goals: Goal[], date: string) {
   return goals.reduce<Goal | undefined>(

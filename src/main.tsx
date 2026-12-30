@@ -1,3 +1,4 @@
+import { GoalForm } from "./GoalForm";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -12,7 +13,7 @@ import {
 } from "./domain";
 import "./style.css";
 
-const fmt = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+const fmt = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 const labels = [
   "Calorias (kcal)",
   "Proteínas (g)",
@@ -36,22 +37,13 @@ function App() {
     open(null);
     edit(undefined);
   }
-  const defaults = mode === "goal" ? effective(goals, today) : editing?.values;
+  const active = effective(goals, today);
   function save(form: HTMLFormElement) {
     const data = new FormData(form);
     const values = Object.fromEntries(
       fields.map((f) => [f, Number(data.get(f))]),
     ) as Values;
-    if (mode === "goal") {
-      const start = String(data.get("start")),
-        now = localDay(new Date());
-      if (start < now) {
-        setToday(now);
-        return;
-      }
-      setGoals(schedule(goals, { start, values }, now));
-      select(now);
-    } else {
+    {
       const entry = {
         id: editing?.id ?? crypto.randomUUID(),
         date,
@@ -81,43 +73,38 @@ function App() {
       <p className="my-4 rounded-xl bg-amber-100 p-3 text-sm">
         Prévia • Use dados de teste. Ao recarregar, os registros serão apagados.
       </p>
-      {mode ? (
+      {mode === "goal" ? (
+        <GoalForm
+          today={today}
+          current={goals.find((g) => g.values === active)}
+          cancel={close}
+          save={(next) => {
+            const now = localDay(new Date());
+            setToday(now);
+            if (next.start < now) return;
+            setGoals(schedule(goals, next, now));
+            select(now);
+            close();
+          }}
+        />
+      ) : mode ? (
         <form
           onSubmit={(e) => {
             e.preventDefault();
             save(e.currentTarget);
           }}
         >
-          <h2>
-            {mode === "goal"
-              ? "Meta diária"
-              : editing
-                ? "Editar refeição"
-                : "Nova refeição"}
-          </h2>
-          {mode === "goal" ? (
-            <label>
-              Válida a partir de
-              <input
-                required
-                type="date"
-                name="start"
-                min={today}
-                defaultValue={today}
-              />
-            </label>
-          ) : (
-            <label>
-              Refeição
-              <input
-                required
-                name="name"
-                pattern=".*\S.*"
-                maxLength={80}
-                defaultValue={editing?.name}
-              />
-            </label>
-          )}
+          <h2>{editing ? "Editar refeição" : "Nova refeição"}</h2>
+          <label>
+            Refeição
+            <input
+              required
+              name="name"
+              pattern=".*\S.*"
+              maxLength={80}
+              defaultValue={editing?.name}
+            />
+          </label>
           {fields.map((f, i) => (
             <label key={f}>
               {labels[i]}
@@ -127,9 +114,9 @@ function App() {
                 step="0.01"
                 inputMode="decimal"
                 required
-                min={mode === "goal" ? 0.01 : 0}
+                min={0}
                 max={99999}
-                defaultValue={defaults?.[f]}
+                defaultValue={editing?.values[f]}
               />
             </label>
           ))}

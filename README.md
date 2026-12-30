@@ -4,6 +4,7 @@
 Primeira prévia técnica para Android e web. A tela permite definir metas para hoje ou agendar mudanças, selecionar dias e adicionar, corrigir ou excluir refeições com valores manuais. Teste com dados fictícios. Tudo fica em memória até recarregar a página. O calendário da prévia usa o fuso do dispositivo.
 
 ## Estado da entrega
+- Em Definir meta, informe as calorias e escolha um perfil ou personalize os macros por percentual ou gramas. Os perfis são exemplos editáveis. Consulte [Health Canada](https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables/reference-values-macronutrients.html) e [USDA](https://www.nal.usda.gov/programs/fnic).
 
 - Base React e TypeScript, manifesto, estilos e regras de vigência. GitHub Actions testa o código e publica o diretório dist no Pages após sucesso em main quando a hospedagem estiver habilitada. Pull requests apenas verificam.
 - A migration de preferências do avatar tem teste de isolamento em PostgreSQL embarcado com auth.uid simulado. Aplicada ao projeto dedicado em São Paulo. Validada com duas identidades temporárias em transação revertida. Em caso de problema, desligar a integração e corrigir via nova migration preservando os dados.

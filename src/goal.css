@@ -1,0 +1,158 @@
+.goal button:disabled {
+  opacity: 0.55;
+}
+.goal .calories {
+  background: #104829;
+  color: #fff;
+  border-radius: 20px;
+  padding: 12px 18px;
+  font-size: 14px;
+}
+.calories span {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 19px;
+  color: #d3efbf;
+}
+.calories input {
+  width: 100%;
+  background: transparent;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 0;
+  font-weight: 750;
+  font-size: 36px;
+  line-height: 1.2;
+}
+.calories input::placeholder {
+  color: #c3d6be;
+  font-size: 28px;
+}
+.goal .objective,
+.goal .start,
+.macro-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 14px;
+}
+.goal select,
+.goal .start input {
+  background: white;
+  border: 1px solid #adc8af;
+  border-radius: 12px;
+  height: 46px;
+  width: 58%;
+  padding: 4px 7px;
+  min-width: 0;
+  font-size: 16px;
+}
+.macro-head {
+  margin-top: 10px;
+  font-weight: 750;
+  font-size: 16px;
+}
+.macro-head button {
+  background: none;
+  padding: 0 2px;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.macro-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.macro-grid label {
+  margin: 0;
+  text-align: center;
+  border-radius: 14px;
+  background: #e3efdd;
+  padding: 10px 4px 4px;
+  font-size: clamp(11px, 3.4vw, 14px);
+}
+.macro-grid label:nth-child(2) {
+  background: #fae8ce;
+}
+.macro-grid label:nth-child(3) {
+  background: #e1ebf7;
+}
+.macro-grid strong {
+  display: block;
+  font-size: clamp(16px, 5vw, 22px);
+  padding: 4px 0 8px;
+  overflow-wrap: anywhere;
+}
+.macro-grid small {
+  font-size: 13px;
+}
+.amount {
+  display: flex;
+  align-items: center;
+  background: #ffffffed;
+  padding-right: 6px;
+  border-radius: 11px;
+  font-size: 15px;
+}
+.amount input {
+  background: none;
+  border: none;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 650;
+  padding: 0;
+  appearance: textfield;
+}
+.goal input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.split {
+  display: flex;
+  border-radius: 6px;
+  height: 7px;
+  overflow: hidden;
+  margin: 13px 0 6px;
+  gap: 2px;
+}
+.split span {
+  background: #48854c;
+}
+.split span:nth-child(2) {
+  background: #d99133;
+}
+.split span:nth-child(3) {
+  background: #5486bd;
+}
+.macro-status,
+.goal details {
+  font-size: 13px;
+  color: #415d4c;
+  margin-top: 8px;
+}
+.macro-status b {
+  color: #99351d;
+}
+.goal details {
+  margin-top: 16px;
+}
+.goal summary {
+  cursor: pointer;
+}
+.goal details p {
+  margin: 8px 0;
+}
+.goal a {
+  text-decoration: underline;
+}
+@media (max-width: 350px) {
+  main:has(.goal) {
+    padding: 12px;
+  }
+  .goal select {
+    font-size: 14px;
+  }
+}
