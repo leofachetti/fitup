@@ -70,7 +70,10 @@ function App() {
   return (
     <>
       <header className="flex items-center justify-between">
-        <h1>Diário</h1>
+        <h1 className="flex items-center gap-2">
+          <img src="./fitup-192.png" alt="" width="38" height="38" />
+          FitUp
+        </h1>
         <button disabled={!!mode} onClick={() => open("goal")}>
           Definir meta
         </button>

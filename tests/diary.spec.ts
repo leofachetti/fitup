@@ -19,3 +19,17 @@ test("meta e correção no celular", async ({ page }) => {
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(360);
 });
+
+test("marca FitUp e ícones de instalação", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle("FitUp");
+  await expect(page.getByRole("heading", { name: "FitUp" })).toBeVisible();
+  const href = await page.locator('link[rel="manifest"]').getAttribute("href");
+  const manifest = await (await page.request.get(href!)).json();
+  expect([manifest.name, manifest.short_name]).toEqual(["FitUp", "FitUp"]);
+  for (const size of [192, 512]) {
+    const icon = manifest.icons.find((i: { sizes: string }) => i.sizes === size + "x" + size);
+    const body = await (await page.request.get(icon.src)).body();
+    expect([body.readUInt32BE(16), body.readUInt32BE(20)]).toEqual([size, size]);
+  }
+});

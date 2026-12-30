@@ -1,5 +1,6 @@
-# Diário de alimentação e evolução • contrato do projeto
+# FitUp • contrato do projeto
 
+Marca aprovada: FitUp. Usar o bíceps e a seta verde-limão sobre fundo escuro da opção EvoluiFit. Manter a interface verde e marfim. O nome técnico nutri-diario permanece no GitHub e no Supabase.
 Leia antes de alterar qualquer parte deste repositório. Atualize este arquivo quando houver nova decisão do usuário. Em conflito, vale a decisão explícita mais recente. Consulte README e histórico de releases para distinguir entregas de planos. Os critérios abaixo descrevem o produto, inclusive etapas ainda por fazer.
 
 ## Limites e entrega

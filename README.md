@@ -1,4 +1,4 @@
-# Diário alimentar • 0.1.0
+# FitUp • 0.1.0
 
 Primeira prévia técnica para Android e web. A tela permite definir metas para hoje ou agendar mudanças, selecionar dias e adicionar, corrigir ou excluir refeições com valores manuais. Teste com dados fictícios. Tudo fica em memória até recarregar a página. O calendário da prévia usa o fuso do dispositivo.
 
