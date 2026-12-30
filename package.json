@@ -1,0 +1,32 @@
+{
+  "name": "nutri-diario",
+  "version": "0.1.0",
+  "description": "",
+  "scripts": {
+    "test": "vitest run src",
+    "build": "tsc --noEmit && vite build",
+    "e2e": "playwright test",
+    "dev": "vite"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
+  }
+}

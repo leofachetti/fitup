@@ -1,0 +1,50 @@
+@import "tailwindcss";
+@layer base {
+  body {
+    background: #fffaf2;
+    color: #103f27;
+    font-family: system-ui, sans-serif;
+  }
+  main {
+    margin: auto;
+    max-width: 32rem;
+    padding: 1.3rem;
+  }
+  h1,
+  h2 {
+    font-weight: 750;
+    font-size: 1.6rem;
+    letter-spacing: -0.04em;
+  }
+  button,
+  input {
+    min-height: 46px;
+    border-radius: 14px;
+    padding: 10px 14px;
+  }
+  button {
+    font-weight: 650;
+    background: #e3eddd;
+    cursor: pointer;
+  }
+  input {
+    background: white;
+    border: 1px solid #adc8af;
+    width: 100%;
+    min-width: 0;
+  }
+  label {
+    display: block;
+    margin-top: 12px;
+    font-weight: 550;
+  }
+  progress {
+    width: 100%;
+    accent-color: #52844d;
+  }
+}
+.primary {
+  background: #104829;
+  color: white;
+  width: 100%;
+}
