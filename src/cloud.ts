@@ -28,6 +28,7 @@ export function civil(now: Date, zone: string) {
 export type Diary = {
   assessments: import("./measures").Assessment[];
   pref: import("./measures").Pref;
+  labels: import("./food").Label[];
   recipes: import("./food").Recipe[];
   zone: string;
   goals: Goal[];
@@ -66,8 +67,8 @@ export async function loadDiary(owner: string): Promise<Diary> {
       if (data.length < 500) return all;
     }
   }
-  const [versions, days, meals, recipes, assessments, pref] = await Promise.all(
-    [
+  const [versions, days, meals, recipes, assessments, pref, labels] =
+    await Promise.all([
       rows("goal_versions", "revision"),
       rows("daily_targets", "day"),
       rows("meals", "id"),
@@ -79,12 +80,13 @@ export async function loadDiary(owner: string): Promise<Diary> {
         .eq("user_id", owner)
         .maybeSingle()
         .throwOnError(),
-    ],
-  );
+      rows("label_versions", "revision"),
+    ]);
   return {
     zone: data.zone,
     assessments: assessments.map(fromStorage),
     pref: pref.data ?? defaults,
+    labels,
     recipes: recipes.map((r) => ({
       name: r.name,
       id: r.id,
@@ -146,3 +148,5 @@ export const removeMeal = (owner: string, id: string) =>
     .single();
 export const addRecipe = (owner: string, r: import("./food").Recipe) =>
   client.from("recipe_versions").insert({ ...r, owner_id: owner });
+export const addLabel = (owner: string, label: import("./food").Label) =>
+  client.from("label_versions").insert({ ...label, owner_id: owner });

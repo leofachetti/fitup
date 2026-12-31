@@ -1,3 +1,4 @@
+import { Catalog, LabelForm } from "./Catalog";
 import { useNavigation } from "./navigation";
 import { Report } from "./Report";
 import { Progress } from "./Progress";
@@ -7,7 +8,7 @@ import { Repeat } from "./Repeat";
 import { Breakdown } from "./Breakdown";
 import { Voice } from "./Voice";
 import { totals } from "./food";
-import { addRecipe } from "./cloud";
+import { addRecipe, addLabel } from "./cloud";
 import { GoalForm } from "./GoalForm";
 import { useMemo, useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -74,6 +75,8 @@ function App({
   const [date, select] = useState(today);
   const [goals, setGoals] = useState<Goal[]>(initial.goals);
   const [entries, setEntries] = useState<Entry[]>(initial.entries);
+  const [products, setProducts] = useState(initial.labels);
+  const [product, chooseProduct] = useState<import("./food").Label>();
   const [recipes, setRecipes] = useState(initial.recipes);
   const [undo, setUndo] = useState<Entry>();
   const {
@@ -230,10 +233,49 @@ function App({
               );
             }}
           />
+        ) : mode === "catalog" ? (
+          <Catalog
+            labels={products}
+            date={date}
+            close={close}
+            edit={(l) => {
+              chooseProduct(l);
+              open("label");
+            }}
+            register={(part) =>
+              storeMeal({
+                id: request,
+                date,
+                time: nowInProfile().time,
+                name: part.name,
+                parts: [part],
+                values: part.values,
+              })
+            }
+          />
+        ) : mode === "label" ? (
+          <LabelForm
+            initial={product}
+            labels={products}
+            recipes={recipes}
+            close={close}
+            save={(l) => {
+              const next = { ...l, id: request };
+              persist(
+                () => addLabel(owner, next),
+                () => {
+                  setProducts([...products, next]);
+                  finish();
+                },
+              );
+            }}
+          />
         ) : mode === "repeat" ? (
           <Repeat {...repeat} close={close} />
         ) : mode === "voice" || mode === "recipes" ? (
           <Voice
+            online={!!owner}
+            labels={products}
             repeat={repeat}
             close={close}
             record={mode === "voice"}
@@ -411,7 +453,8 @@ function App({
             </button>
             <p className="text-xs my-2">
               O navegador pode processar a fala online. O FitUp não guarda
-              áudio.
+              áudio. Para buscar produtos desconhecidos, o FitUp pode enviar o
+              nome ao Open Food Facts.
             </p>
             <div className="flex gap-2">
               <button className="grow" onClick={() => open("entry")}>
@@ -419,6 +462,9 @@ function App({
               </button>
               <button onClick={() => open("recipes")}>Receitas</button>
             </div>
+            <button className="w-full mt-2" onClick={() => open("catalog")}>
+              Alimentos e rótulos
+            </button>
             {history.length > 0 && (
               <button
                 className="w-full mt-2 bg-white border border-green-900/20"

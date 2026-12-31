@@ -1,4 +1,4 @@
-# FitUp • 0.6.0
+# FitUp • 0.7.0
 
 [Abrir FitUp](https://leofachetti.github.io/fitup/)
 Entre com e-mail e senha ou escolha Testar sem salvar. A demonstração perde os dados ao recarregar ou sair. Os dados do diário conectado ficam no Supabase. O primeiro acesso fixa o fuso do dispositivo no perfil. Ao trocar de dispositivo, recarregue para atualizar os dados.
@@ -29,7 +29,7 @@ Usar repositório próprio e selecionar GitHub Actions como origem do Pages. Nã
 
 - Em Registrar por voz, diga “100 gramas de frango mais 200 gramas de arroz integral”. Confira o preparo, as quantidades e o total antes de confirmar. Para corrigir, abra a refeição e dite a descrição completa novamente. Desfazer fica disponível para o último lançamento da sessão no mesmo dia.
 - Receitas aceita nome, rendimento em porções e ingredientes ditados ou digitados. Exemplo de teste para duas porções de “Meu café” com dois ovos e uma banana. Diga “meia porção de meu café”. Editar com o mesmo nome cria nova versão. A versão anterior permanece vinculada às refeições registradas.
-- Base inicial por 100 g de parte comestível em [USDA Standard Reference](https://fdc.nal.usda.gov/download-datasets/). SR27 05064 peito de frango assado sem pele, SR28 20037 arroz integral de grão longo cozido, 20038 aveia, 01129 ovo cozido e 09040 banana. Unidades aproximadas de 50 g por ovo e 118 g por banana. Sem óleo ou acompanhamentos adicionais. Outros alimentos exigem registro manual de nutrientes.
+- Base inicial por 100 g de parte comestível em [USDA Standard Reference](https://fdc.nal.usda.gov/download-datasets/). SR27 05064 peito de frango assado sem pele, SR28 20037 arroz integral de grão longo cozido, 20038 aveia, 01129 ovo cozido e 09040 banana. Unidades aproximadas de 50 g por ovo e 118 g por banana. Sem óleo ou acompanhamentos adicionais. O catálogo ampliado está descrito na seção 0.7.
 - A simulação de voz em CI não valida o reconhecimento real em Android. Sem microfone, use o teclado. A versão inicial não inclui comandos falados de desfazer, exclusão de ingredientes por fala, líquidos ou rendimento por peso.
 - Em caso de falha, reverter o frontend para a versão anterior e preservar as tabelas. Não apagar versões ou ingredientes. Corrigir via migration adicional.
 
@@ -65,3 +65,25 @@ Depois de registrar uma refeição, escolha o dia de destino e toque em Repetir 
 Em Registrar por voz, diga “repetir a última refeição”. O FitUp usa o dia e o horário de consumo mais recentes até a data selecionada. Se houver refeições diferentes no mesmo minuto, escolha pela lista. Confira o conteúdo, a data e o horário editável antes de confirmar. Desfazer exclui a cópia recém-criada.
 
 A cópia conserva os valores, ingredientes e versões originais. Para consumir uma receita atualizada, abra Receitas e use a versão atual. A entrega usa as tabelas e permissões existentes. Para reverter, basta republicar a interface anterior.
+
+## Alimentos e rótulos • 0.7.0
+
+No Diário, abra Alimentos e rótulos. Busque um alimento, toque no nome e informe a quantidade para conferir os totais antes de registrar no dia selecionado. A busca aceita nomes sem acentos.
+
+Em Novo rótulo, escolha um nome diferente de alimentos e receitas. Informe a quantidade de referência em g ou ml e copie energia em kcal e os três macros em gramas da mesma coluna. Há suporte a duas casas decimais. Para atualizar, expanda o produto e toque em Editar rótulo. Cada edição cria uma versão. Refeições e receitas já salvas mantêm os valores da época.
+
+Exemplos para voz e ingredientes de receitas com produtos cadastrados pelo usuário: “15 g de whey baunilha”, “200 ml de leite da casa” ou “meia porção de whey baunilha”. Só o nome usa uma porção. Volume e peso não são intercambiáveis.
+
+O catálogo passou de 5 para 45 itens. Os 40 novos registros vêm do [USDA FoodData Central, SR Legacy, abril de 2018](https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip). Cada item indica seu identificador FDC. Os nutrientes são os campos 1008, 1003, 1005 e 1004 por 100 g, na ordem energia, proteínas, carboidratos e gorduras. São referências genéricas. Confira preparo e produto antes de salvar.
+
+Aplicar a migration labels antes de publicar o frontend. Para reverter, republicar a interface anterior e manter a tabela de versões.
+
+### Busca automática por voz
+
+Além das referências rápidas do USDA, o FitUp consulta a [Tabela Brasileira de Composição de Alimentos, NEPA/Unicamp, 4ª edição](https://nepa.unicamp.br/tabela-brasileira-de-composicao-de-alimentos-4a-edicao/). A tabela separada traz os 544 registros com energia, proteínas, carboidratos e lipídeos numéricos e não negativos. Valores ausentes, traços e campos não aplicáveis não viram zero. Cada linha contém número TACO, descrição e os quatro valores por 100 g nessa ordem.
+
+Exemplo de fala: “100 g de feijão carioca cozido”. O preparo genérico pode trazer opções. Uma fala final com confiança de pelo menos 90% informada pelo navegador, medidas explícitas e correspondência exata pode registrar direto. Use Desfazer no diário. Texto digitado, correções, estimativas e seleção de produtos externos passam por revisão.
+
+Na conta conectada, se a busca local não resolver, a função autenticada product-search envia somente o termo de produto extraído para [Open Food Facts](https://br.openfoodfacts.org/) (dados sob ODbL). O navegador pode usar seu próprio serviço de reconhecimento de voz. Não incluir informações pessoais no ditado. No teclado, toque em Buscar no Open Food Facts. Até seis itens desconhecidos por consulta. Nomes com números, termos longos e frases sem quantidade ou unidade podem exigir cadastro manual. Produtos sem dados completos ou sem unidade de referência identificável ficam fora. O modo de demonstração não faz busca externa.
+
+Publicar a função product-search com verificação JWT habilitada antes da interface. Ela consulta a sessão, limita chamadas por instância e não repassa credenciais. Se a fonte estiver fora do ar, usar o cadastro manual. O script de publicação do Pages não publica funções nem migrations.

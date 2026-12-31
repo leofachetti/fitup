@@ -44,7 +44,7 @@ Fora do escopo confirmado: fotos de evolução, coroa, animação de troféu, le
 - Fuso inicial do dispositivo gravado uma vez no perfil. Histórico diário pelo seletor de data. Versões de meta somente por inserção, desempate pela revisão. Fechamento no pg_cron a cada 15 minutos com reconstrução por vigência até a materialização. Não permitir alteração de dias encerrados pelas APIs de metas.
 
 ## Implementação 0.3
-- Conferência obrigatória antes de registrar por voz. Mostrar preparo e unidades adotados, bloquear trechos desconhecidos e oferecer ditado pelo teclado. Não persistir transcrições nem áudio. Catálogo e limites no README.
+- Na 0.7, confirmar apenas em caso de dúvida conforme a regra de busca abaixo. Mostrar preparo e unidades adotados, bloquear trechos desconhecidos e oferecer ditado pelo teclado. Não persistir transcrições nem áudio. Catálogo e limites no README.
 - Cada receita tem rendimento em porções e versões somente por inserção. Ao consumir, congelar quantidades, fontes, identificadores de versões e totais no lançamento. Correção manual dos totais substitui os itens, com aviso. Manter testes com fala simulada e validar também no Android quando disponível.
 
 ## Implementação 0.4
@@ -67,3 +67,10 @@ Manter uma única abertura com a marca FitUp desde o HTML inicial até a primeir
 - Repetir refeição pelo diário ou pelo comando completo “repetir a última refeição”. Usar dia e horário de consumo até a data selecionada. Em empate de refeições distintas, pedir escolha. Não ignorar complementos de uma fala.
 - Recentes por data e hora, Frequentes a partir de duas ocorrências idênticas. Agrupar por nome, nutrientes, ingredientes, quantidades, unidades e fontes, preservando a versão de receita.
 - Revisar a cópia antes de salvar. Criar novo lançamento com ID próprio, no dia selecionado e com horário editável. Não recalcular nutrientes a partir de versões novas. Desfazer afeta só a cópia. Manter Voltar do sistema.
+
+## Implementação 0.7
+- Catálogo por busca e por voz. Registrar preparo, fonte e identificador. Só usar dados completos de energia e três macronutrientes, sem inferir valores ausentes.
+- Rótulos privados por conta, registrados manualmente por uma quantidade em g ou ml. Não converter volume em massa. Nome isolado usa uma porção de referência e exige conferência. Permitir frações e correções por nova versão.
+- Preservar o ID de versão nos itens de refeição e receita. Não recalcular registros antigos. Validar anônimo, isolamento entre contas e imutabilidade das versões. A extensão não inclui câmera nem leitura de código de barras.
+- Decisão do usuário na 0.7: buscar automaticamente durante o registro por voz e perguntar quando houver dúvida. Consultar produtos pessoais, receitas e referências disponíveis antes de ir à rede. A consulta externa recebe apenas o nome extraído, sem quantidade, áudio, dados de conta ou frase completa. Não enviar texto parcial. Se for ambíguo ou houver dados faltantes, aguardar escolha ou correção. Jamais inventar macros.
+- Auto-registro só para fala final de alta confiança, quantidade e unidade explícitas, identificação inequívoca e sem correções. Oferecer Desfazer. Para produtos externos, exigir a conferência da variante e do rótulo. Não gravar transcrições ou consultas em logs.

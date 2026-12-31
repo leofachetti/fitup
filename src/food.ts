@@ -12,11 +12,20 @@ export type Recipe = {
   portions: number;
   parts: Part[];
 };
-type Food = {
+import { catalog } from "./catalog";
+export type Label = Values & {
+  id: string;
+  name: string;
+  amount: number;
+  unit: "g" | "ml";
+};
+export type Food = {
+  base?: number;
+  unit?: "g" | "ml";
   name: string;
   aliases: string[];
   source: string;
-  per100: number[];
+  numbers: number[];
   piece?: number;
 };
 export const foods: Food[] = [
@@ -29,34 +38,35 @@ export const foods: Food[] = [
       "peito de frango assado",
     ],
     source: "USDA SR27 · 05064",
-    per100: [165, 31.02, 0, 3.57],
+    numbers: [165, 31.02, 0, 3.57],
   },
   {
     name: "Arroz integral cozido",
     aliases: ["arroz integral"],
     source: "USDA SR28 · 20037",
-    per100: [123, 2.74, 25.58, 0.97],
+    numbers: [123, 2.74, 25.58, 0.97],
   },
   {
     name: "Aveia crua",
     aliases: ["aveia"],
     source: "USDA SR28 · 20038",
-    per100: [389, 16.89, 66.27, 6.9],
+    numbers: [389, 16.89, 66.27, 6.9],
   },
   {
     name: "Ovo cozido",
     aliases: ["ovo", "ovos", "ovos cozidos"],
     source: "USDA SR28 · 01129",
-    per100: [155, 12.58, 1.12, 10.61],
+    numbers: [155, 12.58, 1.12, 10.61],
     piece: 50,
   },
   {
     name: "Banana crua",
     aliases: ["banana", "bananas"],
     source: "USDA SR28 · 09040",
-    per100: [89, 1.09, 22.84, 0.33],
+    numbers: [89, 1.09, 22.84, 0.33],
     piece: 118,
   },
+  ...catalog,
 ];
 export const normalize = (s: string) =>
   s
@@ -114,7 +124,11 @@ const words: Record<string, number> = {
   quinhentos: 500,
 };
 const byFood = (name: string) =>
-  foods.find((f) => normalize(f.name) === name || f.aliases.includes(name));
+  foods.find(
+    (f) =>
+      normalize(f.name) === name ||
+      f.aliases.some((a) => normalize(a) === name),
+  );
 export const recipeKey = (s: string) =>
   normalize(s).replace(/^a minha |^minha /, "");
 export function latest(recipes: Recipe[]) {
@@ -125,13 +139,40 @@ export const validName = (s: string) =>
   !byFood(recipeKey(s)) &&
   !/(^\d|\s(e|mais|com)\s|[,+;.!])/.test(recipeKey(s)) &&
   !Object.hasOwn(words, recipeKey(s).split(" ")[0]);
-export function parse(text: string, recipes: Recipe[]) {
+export function labelFoods(labels: Label[]): Food[] {
+  return [...new Map(labels.map((l) => [recipeKey(l.name), l])).values()]
+    .reverse()
+    .map((l) => ({
+      name: l.name,
+      aliases: [recipeKey(l.name)],
+      source: "Rótulo · " + l.id,
+      base: l.amount,
+      unit: l.unit,
+      numbers: fields.map((k) => l[k]),
+    }));
+}
+export function serving(food: Food, amount: number): Part {
+  const [kcal, proteina, carbo, gordura] = food.numbers.map(
+    (v) => (v * amount) / (food.base ?? 100),
+  );
+  return {
+    name: food.name,
+    source: food.source,
+    amount,
+    unit: food.unit ?? "g",
+    values: { kcal, proteina, carbo, gordura },
+  };
+}
+export function parse(text: string, recipes: Recipe[], labels: Label[] = []) {
+  const personal = labelFoods(labels);
   const input = normalize(text.trim().replace(/\n+/g, " mais "))
     .replace(
       /^(?:eu )?(?:comi|ingeri|estou comendo|to comendo|registrar|corrigir) /,
       "",
     )
     .replace(/[.!]$/, "");
+  const queries: import("./search").Query[] = [];
+  let precise = true;
   const parts: Part[] = [],
     unknown: string[] = [];
   const clean = input.replace(
@@ -146,7 +187,7 @@ export function parse(text: string, recipes: Recipe[]) {
   )) {
     const line = raw.replace(/^a minha |^minha /, "");
     const m = line.match(
-      /^(\d+(?:[.,]\d+)?|[a-z]+)\s*(kg|gramas?|g|unidades?|porcao|porcoes)?(?: de)? (.+)$/,
+      /^(\d+(?:[.,]\d+)?|[a-z]+)\s*(kg|ml|mililitros?|litros?|l|gramas?|g|unidades?|porcao|porcoes)?(?: de)? (.+)$/,
     );
     const n = m
       ? Object.hasOwn(words, m[1])
@@ -156,9 +197,31 @@ export function parse(text: string, recipes: Recipe[]) {
     const hasQty = Number.isFinite(n);
     const name = hasQty ? m![3].replace(/^minha /, "") : line;
     const unit = hasQty ? (m![2] ?? "") : "";
+    if (!hasQty || !unit || unit.startsWith("unidade")) precise = false;
     const r = latest(recipes).find((r) => recipeKey(r.name) === name);
     if (r && (!hasQty || n > 0) && (!unit || unit.startsWith("por"))) {
       parts.push(portion(r, hasQty ? n : 1));
+      continue;
+    }
+    const product = personal.find((f) => recipeKey(f.name) === name);
+    if (product) {
+      const amount = !hasQty
+        ? product.base!
+        : unit.startsWith("por")
+          ? n * product.base!
+          : product.unit === "ml"
+            ? unit === "ml" || unit.startsWith("mililitro")
+              ? n
+              : unit.startsWith("l")
+                ? n * 1000
+                : 0
+            : unit.startsWith("g")
+              ? n
+              : unit === "kg"
+                ? n * 1000
+                : 0;
+      if (amount > 0) parts.push(serving(product, amount));
+      else unknown.push(raw);
       continue;
     }
     const food = byFood(name);
@@ -169,20 +232,32 @@ export function parse(text: string, recipes: Recipe[]) {
         : (!unit || unit.startsWith("unidade")) && food?.piece
           ? n * food.piece
           : 0;
+    if (
+      !food &&
+      hasQty &&
+      n > 0 &&
+      !latest(recipes).some((r) => recipeKey(r.name) === name)
+    ) {
+      const ml =
+        unit === "ml" || unit.startsWith("mililitro")
+          ? n
+          : unit.startsWith("l")
+            ? n * 1000
+            : 0;
+      if ((grams || ml) > 0 && (grams || ml) <= 99999)
+        queries.push({
+          raw,
+          name,
+          amount: grams || ml,
+          unit: grams ? "g" : "ml",
+        });
+    }
+    if (food && normalize(food.name) !== name) precise = false;
     if (!food || !(grams > 0)) {
       unknown.push(raw || "Quantidade e alimento");
       continue;
     }
-    const [kcal, proteina, carbo, gordura] = food.per100.map(
-      (v) => (v * grams) / 100,
-    );
-    parts.push({
-      name: food.name,
-      source: food.source,
-      amount: grams,
-      unit: "g",
-      values: { kcal, proteina, carbo, gordura },
-    });
+    parts.push(serving(food, grams));
   }
-  return { parts, unknown };
+  return { parts, unknown, queries, precise };
 }

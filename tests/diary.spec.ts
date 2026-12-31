@@ -74,6 +74,7 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
   const data: Record<string, any[]> = {
     diary_profiles: [],
     recipe_versions: [],
+    label_versions: [],
     assessments: [],
     avatar_preferences: [],
     goal_versions: [],
@@ -134,13 +135,68 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
     await page.getByRole("spinbutton").nth(i).fill(v);
   await page.getByText("Salvar").click();
   await expect(page.getByText("1.500 kcal", { exact: true })).toBeVisible();
+  await page.getByText("Alimentos e rótulos").click();
+  await page.getByText("Novo rótulo").click();
+  await page.getByLabel("Nome do produto").fill("Barra da casa");
+  for (const label of [
+    "Calorias (kcal)",
+    "Proteínas (g)",
+    "Carboidratos (g)",
+    "Gorduras (g)",
+  ])
+    await page.getByLabel(label, { exact: true }).fill("10");
+  await page.getByText("Salvar rótulo").click();
+  await expect(page.getByText("Barra da casa")).toBeVisible();
   await page.reload();
+  await page.getByText("Alimentos e rótulos").click();
+  await expect(page.getByText("Barra da casa")).toBeVisible();
+  await page.goBack();
   await expect(page.getByText("2.100 kcal", { exact: true })).toBeVisible();
   await page.getByLabel("Data do diário").fill("2024-01-01");
   await page.getByText(/Lanche/).click();
   await page.getByLabel("Calorias (kcal)").fill("400");
   await page.getByText("Salvar").click();
   await expect(page.getByText("1.300 kcal", { exact: true })).toBeVisible();
+  const sent: unknown[] = [];
+  await page.route("**/functions/v1/product-search", async (route) => {
+    sent.push(route.request().postDataJSON());
+    await route.fulfill({
+      json: [
+        {
+          name: "Achocolatado teste",
+          source: "Open Food Facts · 12345678",
+          aliases: [],
+          unit: "g",
+          numbers: [300, 10, 50, 5],
+        },
+      ],
+    });
+  });
+  await page.addInitScript(() => {
+    window.SpeechRecognition = window.webkitSpeechRecognition = class {
+      start() {
+        this.onresult({
+          results: [
+            {
+              0: {
+                confidence: 0.99,
+                transcript: "100 g de aveia mais 20 g de achocolatado especial",
+              },
+              isFinal: true,
+            },
+          ],
+        });
+        this.onend();
+      }
+      abort() {}
+    };
+  });
+  await page.reload();
+  await page.getByText("Registrar por voz").click();
+  await page.getByRole("button", { name: /Achocolatado teste/ }).click();
+  expect(sent).toEqual([{ name: "achocolatado especial" }]);
+  await expect(page.getByText("449 kcal", { exact: true })).toBeVisible();
+  await page.goBack();
   await page.getByText("Sair").click();
   await expect(page.getByLabel("E-mail")).toBeVisible();
 });
@@ -384,4 +440,100 @@ test("repetição por voz e por frequência preserva o original", async ({
   await page.getByText("Repetir refeição").click();
   await page.getByText("Confirmar repetição").click();
   await expect(page.getByText("800 kcal", { exact: true })).toBeVisible();
+});
+
+test("rótulo em ml, registro, edição e ditado sem recalcular a refeição", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.SpeechRecognition = window.webkitSpeechRecognition = class {
+      start() {
+        this.onresult({
+          results: [
+            {
+              0: { transcript: "100 ml de suco da casa mais 100 g de maçã" },
+              isFinal: true,
+            },
+          ],
+        });
+        this.onend();
+      }
+      abort() {}
+    };
+  });
+  await page.goto("/");
+  await page.getByText("Testar sem salvar").click();
+  const catalog = page.getByText("Alimentos e rótulos", { exact: true });
+  await catalog.click();
+  await page.getByText("Novo rótulo").click();
+  await page.getByLabel("Nome do produto").fill("Suco da casa");
+  await page.getByLabel("Quantidade do rótulo").fill("200");
+  await page.getByLabel("Unidade do rótulo").selectOption("ml");
+  for (const [label, value] of [
+    ["Calorias (kcal)", "90"],
+    ["Proteínas (g)", "1,5"],
+    ["Carboidratos (g)", "21"],
+    ["Gorduras (g)", "0"],
+  ])
+    await page.getByLabel(label, { exact: true }).fill(value);
+  await page.screenshot({ path: "test-results/label.png" });
+  await page.getByText("Salvar rótulo").click();
+  await page.getByText("Suco da casa", { exact: false }).first().click();
+  await page.getByLabel("Quantidade (ml)").fill("100");
+  await expect(page.getByText("45 kcal", { exact: true })).toBeVisible();
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  await page.getByRole("button", { name: /Registrar em/ }).click();
+  await expect(page.getByText(/Suco da casa · 45 kcal/)).toBeVisible();
+  await catalog.click();
+  await page.getByText("Suco da casa").first().click();
+  await page.getByText("Editar rótulo").click();
+  await page.getByLabel("Calorias (kcal)").fill("120");
+  await page.getByText("Salvar alteração").click();
+  await expect(page.getByText("120 kcal por 200 ml")).toBeVisible();
+  await page.goBack();
+  await page.getByText("Registrar por voz").click();
+
+  await expect(page.getByText("112 kcal", { exact: true })).toBeVisible();
+  await page.getByText("Confirmar refeição").click();
+  await expect(page.getByText("157 kcal", { exact: true })).toBeVisible();
+});
+test("fala final precisa usa TACO e pergunta sobre preparo ambíguo", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let first = true;
+    window.SpeechRecognition = window.webkitSpeechRecognition = class {
+      start() {
+        this.onresult({
+          results: [
+            {
+              0: {
+                confidence: 0.98,
+                transcript: first
+                  ? "100 g de feijão carioca cozido"
+                  : "100 g de feijão carioca",
+              },
+              isFinal: true,
+            },
+          ],
+        });
+        first = false;
+        this.onend();
+      }
+      abort() {}
+    };
+  });
+  await page.goto("/");
+  await page.getByText("Testar sem salvar").click();
+  const button = page.getByRole("button", { name: "Registrar por voz" });
+  await button.click();
+  await expect(page.getByText(/Feijão, carioca, cozido ·/)).toBeVisible();
+  await page.getByText("Desfazer").click();
+  await button.click();
+  await expect(page.getByText("Confirmar refeição")).toBeDisabled();
+  await page.getByRole("button", { name: /Feijão, carioca, cru/ }).click();
+  await page.getByText("Confirmar refeição").click();
+  await expect(page.getByText(/Feijão, carioca, cru ·/)).toBeVisible();
 });

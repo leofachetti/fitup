@@ -9,7 +9,11 @@ export function Breakdown({ parts }: { parts: Part[] }) {
           <b>{p.name}</b> · {fmt(p.amount)} {p.unit}
           <div className="text-sm">
             {fmt(p.values.kcal)} kcal ·{" "}
-            {p.source.startsWith("Receita") ? "Receita salva" : p.source}
+            {p.source.startsWith("Receita")
+              ? "Receita salva"
+              : p.source.startsWith("Rótulo")
+                ? "Rótulo cadastrado"
+                : p.source}
           </div>
         </li>
       ))}

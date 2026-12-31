@@ -1,3 +1,5 @@
+import { useMatches, Results } from "./Lookup";
+import { resolved, exact } from "./search";
 import { Breakdown } from "./Breakdown";
 import { Review, type RepeatProps } from "./Repeat";
 import { repeatCommand } from "./repeat";
@@ -10,6 +12,7 @@ import {
   portion,
   totals,
   validName,
+  labelFoods,
   type Part,
   type Recipe,
 } from "./food";
@@ -19,7 +22,10 @@ type Recognition = {
   start(): void;
   abort(): void;
   onresult: (event: {
-    results: ArrayLike<{ 0: { transcript: string }; isFinal: boolean }>;
+    results: ArrayLike<{
+      0: { transcript: string; confidence?: number };
+      isFinal: boolean;
+    }>;
   }) => void;
   onerror: (event: { error: string }) => void;
   onend: () => void;
@@ -33,6 +39,8 @@ const EngineClass = speech.SpeechRecognition ?? speech.webkitSpeechRecognition;
 const fmt = (v: number) =>
   v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 export function Voice({
+  online,
+  labels,
   repeat,
   recipes,
   saveRecipe,
@@ -41,6 +49,8 @@ export function Voice({
   record,
   correction,
 }: {
+  online: boolean;
+  labels: import("./food").Label[];
   repeat: RepeatProps;
   recipes: Recipe[];
   saveRecipe: (r: Recipe) => void;
@@ -55,6 +65,10 @@ export function Voice({
     [text, setText] = useState(""),
     [message, say] = useState(""),
     [listening, hear] = useState(false);
+  const [spoken, heard] = useState(false);
+  const [lookupOnline, allow] = useState(false);
+  const [confident, trust] = useState(false);
+  const sent = useRef(false);
   const ref = useRef<Recognition | null>(null);
   function stop() {
     const old = ref.current;
@@ -63,6 +77,10 @@ export function Voice({
     hear(false);
   }
   function start() {
+    heard(false);
+    trust(false);
+    allow(false);
+    sent.current = false;
     if (!EngineClass) {
       say("Use o microfone do teclado ou digite a refeição.");
       return;
@@ -72,11 +90,13 @@ export function Voice({
       ref.current = mic;
       mic.lang = "pt-BR";
       mic.interimResults = true;
-      let final = false;
+      let final = false,
+        clear = false;
       mic.onresult = (e) => {
         if (ref.current !== mic) return;
         const results = Array.from(e.results);
-        final = results.every((r) => r.isFinal);
+        final = results.length > 0 && results.every((r) => r.isFinal);
+        clear = results.every((r) => (r[0].confidence ?? 0) >= 0.9);
         setText(results.map((r) => r[0].transcript).join(" "));
       };
       mic.onerror = (e) => {
@@ -92,6 +112,8 @@ export function Voice({
         if (ref.current !== mic) return;
         ref.current = null;
         hear(false);
+        heard(final);
+        trust(final && clear);
         if (!final) say("Fala incompleta. Confira o texto antes de salvar.");
       };
       say("");
@@ -111,7 +133,26 @@ export function Voice({
     };
   }, []);
   const repeating = record && !recipe && !correction && repeatCommand(text);
-  const { parts, unknown } = parse(text, recipes);
+  const parsed = parse(text, recipes, labels);
+  const search = useMatches(
+    text,
+    parsed.queries,
+    !listening && !repeating,
+    online && (spoken || lookupOnline),
+  );
+  const parts = [...parsed.parts, ...resolved(search.matches)];
+  const unknown = parsed.unknown.filter(
+    (raw) => !search.matches.some((m) => m.query.raw === raw && m.selected),
+  );
+  const mealName = parts
+    .map((p) => p.name)
+    .join(" + ")
+    .slice(0, 80);
+
+  const personal = labelFoods(labels);
+  const allowed =
+    validName(name) &&
+    !personal.some((f) => recipeKey(f.name) === recipeKey(name));
   const total = totals(parts);
   const existing = latest(recipes).find(
     (r) => recipeKey(r.name) === recipeKey(name),
@@ -120,8 +161,32 @@ export function Voice({
     !listening &&
     parts.length > 0 &&
     parts.length <= 60 &&
+    !search.pending &&
     !unknown.length &&
+    parsed.queries.length === resolved(search.matches).length &&
     Object.values(total).every((v) => v <= 99999);
+  useEffect(() => {
+    if (
+      ready &&
+      spoken &&
+      confident &&
+      parsed.precise &&
+      record &&
+      !correction &&
+      !recipe &&
+      !repeating &&
+      !sent.current &&
+      search.matches.every(
+        (m) =>
+          m.selected?.source.startsWith("TACO") &&
+          m.choices.length === 1 &&
+          exact(m.selected, m.query.name),
+      )
+    ) {
+      sent.current = true;
+      saveMeal(mealName, parts);
+    }
+  }, [ready, spoken, confident]);
   return (
     <>
       <div className="flex items-center justify-between">
@@ -183,7 +248,7 @@ export function Voice({
               onChange={(e) => setName(e.target.value)}
             />
           </label>
-          {name && !validName(name) && (
+          {name && !allowed && (
             <p>Use um nome curto e distinto dos alimentos, como “Meu café”.</p>
           )}
           <label>
@@ -202,7 +267,9 @@ export function Voice({
       )}
       {record && !correction && (
         <p className="mt-2 text-sm">
-          Você também pode dizer “repetir a última refeição”.
+          Diga o peso e o preparo ou “repetir a última refeição”. Falas
+          inequívocas podem ser registradas automaticamente. Use Desfazer no
+          diário.
         </p>
       )}
       <label>
@@ -213,7 +280,12 @@ export function Voice({
           readOnly={listening}
           placeholder="100 g de frango mais 200 g de arroz integral"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            heard(false);
+            allow(false);
+            trust(false);
+            setText(e.target.value);
+          }}
         />
       </label>
       <button className="w-full" onClick={listening ? stop : start}>
@@ -238,9 +310,15 @@ export function Voice({
           <details className="my-3 text-sm">
             <summary>Alimentos e medidas disponíveis</summary>
             <p>
-              Informe o peso em gramas ou kg. Um ovo equivale a 50 g e uma
-              banana a 118 g. Confira o preparo.
+              Use g ou kg para peso e ml ou litros para rótulos em ml. Dizer
+              apenas o nome do produto usa uma porção do rótulo. Um ovo equivale
+              a 50 g e uma banana a 118 g. Confira o preparo.
             </p>
+            {personal.map((f) => (
+              <p key={f.source}>
+                {f.name} · {f.base} {f.unit} por porção
+              </p>
+            ))}
             {foods.map((f) => (
               <p key={f.name}>
                 {f.name} · {f.source}
@@ -251,15 +329,33 @@ export function Voice({
               itens com “mais”.
             </p>
           </details>
-          {!listening && text && unknown.length > 0 && (
-            <p
-              role="alert"
-              className="rounded-xl p-3 bg-amber-100 wrap-anywhere"
-            >
-              Confira a quantidade e o alimento em “{unknown.join("”, “")}”.
-              Corrija o texto ou use o registro manual.
-            </p>
-          )}
+          <Results {...search} />
+          {!listening &&
+            online &&
+            !spoken &&
+            !lookupOnline &&
+            search.matches.some((m) => !m.choices.length) && (
+              <button onClick={() => allow(true)}>
+                Buscar no Open Food Facts
+              </button>
+            )}
+          {!listening &&
+            !search.pending &&
+            text &&
+            unknown.some(
+              (raw) =>
+                !search.matches.some(
+                  (m) => m.query.raw === raw && m.choices.length,
+                ),
+            ) && (
+              <p
+                role="alert"
+                className="rounded-xl p-3 bg-amber-100 wrap-anywhere"
+              >
+                Confira a quantidade e o alimento em “{unknown.join("”, “")}”.
+                Corrija o texto ou use o registro manual.
+              </p>
+            )}
           {parts.length > 0 && (
             <>
               <Breakdown parts={parts} />
@@ -281,8 +377,7 @@ export function Voice({
             disabled={
               !ready ||
               (recipe &&
-                (!validName(name) ||
-                  !(Number(count) >= 0.01 && Number(count) <= 9999)))
+                (!allowed || !(Number(count) >= 0.01 && Number(count) <= 9999)))
             }
             onClick={() => {
               if (recipe)

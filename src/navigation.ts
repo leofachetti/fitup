@@ -1,7 +1,15 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 export type View = "show" | "edit" | "history" | "settings" | "best" | "chart";
-type Mode = "repeat" | "goal" | "modify" | "entry" | "voice" | "recipes";
+type Mode =
+  | "catalog"
+  | "label"
+  | "repeat"
+  | "goal"
+  | "modify"
+  | "entry"
+  | "voice"
+  | "recipes";
 type Screen = "diary" | View | Mode;
 
 // Keep only an opaque session marker and depth in the browser, never diary data.
@@ -54,6 +62,8 @@ export function useNavigation() {
   }
   const screen = stack.current[depth];
   const mode =
+    screen === "catalog" ||
+    screen === "label" ||
     screen === "repeat" ||
     screen === "modify" ||
     screen === "goal" ||

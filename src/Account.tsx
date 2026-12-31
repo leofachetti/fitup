@@ -170,6 +170,7 @@ export function Account({
           targets: {},
           entries: [],
           recipes: [],
+          labels: [],
           assessments: [],
           pref: defaults,
         },

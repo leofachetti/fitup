@@ -24,12 +24,14 @@ it("fecha dias sem consumo, preserva versões e separa contas", async () => {
       "20261230000100_preferences",
       "20261230180000_assessments",
       "20261230200000_comparisons",
+      "20261231090000_labels",
     ])
       await db.exec(
         readFileSync("supabase/migrations/" + file + ".sql", "utf8"),
       );
     await db.exec(`set role authenticated;set app.uid='${a}';
  insert into diary_profiles(zone) values ('UTC');
+ insert into label_versions(owner_id,id,name,amount,unit,kcal,proteina,carbo,gordura) values(auth.uid(),auth.uid(),'Produto',30,'g',100,15,10,0);
  insert into assessments(owner_id,id,day,waist) values(auth.uid(),auth.uid(),current_date-2,90);
  insert into avatar_preferences(avatar,color,favorite_id) values('masculino','azul',auth.uid());
  insert into recipe_versions(owner_id,id,name,portions,parts) values(auth.uid(),gen_random_uuid(),'Teste',2,'[{}]');
@@ -53,7 +55,15 @@ it("fecha dias sem consumo, preserva versões e separa contas", async () => {
         )
       ).rows,
     ).toHaveLength(2);
+    await expect(db.exec("update label_versions set kcal=1")).rejects.toThrow(
+      /permission/,
+    );
     await db.exec(`set app.uid='${b}';delete from meals`);
+    await expect(
+      db.exec(
+        `insert into label_versions(owner_id,id,name,amount,unit,kcal,proteina,carbo,gordura) values('${a}',gen_random_uuid(),'Teste',30,'g',100,15,10,0)`,
+      ),
+    ).rejects.toThrow(/row-level security/);
     await expect(
       db.exec(
         `insert into avatar_preferences(avatar,color,restart_id) values('feminino','verde','${a}')`,
@@ -62,6 +72,7 @@ it("fecha dias sem consumo, preserva versões e separa contas", async () => {
     for (const table of [
       "assessments",
       "recipe_versions",
+      "label_versions",
       "daily_targets",
       "goal_versions",
       "diary_profiles",
