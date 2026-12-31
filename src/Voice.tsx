@@ -5,7 +5,6 @@ import { Review, type RepeatProps } from "./Repeat";
 import { repeatCommand } from "./repeat";
 import { useEffect, useRef, useState } from "react";
 import {
-  foods,
   latest,
   recipeKey,
   parse,
@@ -267,9 +266,7 @@ export function Voice({
       )}
       {record && !correction && (
         <p className="mt-2 text-sm">
-          Diga o peso e o preparo ou “repetir a última refeição”. Falas
-          inequívocas podem ser registradas automaticamente. Use Desfazer no
-          diário.
+          O registro pode ser automático. Para desfazer, volte ao diário.
         </p>
       )}
       <label>
@@ -307,27 +304,15 @@ export function Voice({
         )
       ) : (
         <>
-          <details className="my-3 text-sm">
-            <summary>Alimentos e medidas disponíveis</summary>
-            <p>
-              Use g ou kg para peso e ml ou litros para rótulos em ml. Dizer
-              apenas o nome do produto usa uma porção do rótulo. Um ovo equivale
-              a 50 g e uma banana a 118 g. Confira o preparo.
-            </p>
-            {personal.map((f) => (
-              <p key={f.source}>
-                {f.name} · {f.base} {f.unit} por porção
-              </p>
-            ))}
-            {foods.map((f) => (
-              <p key={f.name}>
-                {f.name} · {f.source}
-              </p>
-            ))}
-            <p>
-              Para receitas, diga o nome ou “meia porção de” e o nome. Separe os
-              itens com “mais”.
-            </p>
+          <details className="my-2 text-sm">
+            <summary className="cursor-pointer py-3 font-semibold underline underline-offset-4">
+              Como ditar?
+            </summary>
+            <ul className="list-disc space-y-2 pl-5 pb-3">
+              <li>“100 g de frango e 200 g de arroz integral”</li>
+              <li>“Meia porção de crepioca”</li>
+              {record && !correction && <li>“Repetir a última refeição”</li>}
+            </ul>
           </details>
           <Results {...search} />
           {!listening &&

@@ -224,6 +224,14 @@ test("ditado, trecho desconhecido, desfazer e receita", async ({ page }) => {
   await page.getByText("Testar sem salvar").click();
   await page.getByText("Registrar por voz").click();
   await expect(page.getByText("411 kcal", { exact: true })).toBeVisible();
+  await expect(page.getByText("Alimentos e medidas disponíveis")).toHaveCount(0);
+  const example = page.getByText("“Repetir a última refeição”", { exact: true });
+  await expect(example).toBeHidden();
+  await page.getByText("Como ditar?").click();
+  await expect(example).toBeVisible();
+  await expect(page.getByText(/USDA SR27/)).toBeVisible();
+  await expect(page.getByText(/USDA SR28 · 09040/)).toHaveCount(0);
+  await page.screenshot({ path: "test-results/voice.png", fullPage: true });
   const input = page.locator("textarea");
   await input.fill("um ovo mais salada");
   await expect(page.getByText("Confirmar refeição")).toBeDisabled();

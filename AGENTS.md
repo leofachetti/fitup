@@ -74,3 +74,6 @@ Manter uma única abertura com a marca FitUp desde o HTML inicial até a primeir
 - Preservar o ID de versão nos itens de refeição e receita. Não recalcular registros antigos. Validar anônimo, isolamento entre contas e imutabilidade das versões. A extensão não inclui câmera nem leitura de código de barras.
 - Decisão do usuário na 0.7: buscar automaticamente durante o registro por voz e perguntar quando houver dúvida. Consultar produtos pessoais, receitas e referências disponíveis antes de ir à rede. A consulta externa recebe apenas o nome extraído, sem quantidade, áudio, dados de conta ou frase completa. Não enviar texto parcial. Se for ambíguo ou houver dados faltantes, aguardar escolha ou correção. Jamais inventar macros.
 - Auto-registro só para fala final de alta confiança, quantidade e unidade explícitas, identificação inequívoca e sem correções. Oferecer Desfazer. Para produtos externos, exigir a conferência da variante e do rótulo. Não gravar transcrições ou consultas em logs.
+
+## Registro por voz 0.7.1
+- Manter a ajuda “Como ditar?” recolhida, com exemplos curtos. Não listar alimentos, rótulos ou códigos de referência nessa ajuda. Manter a fonte junto ao item identificado e a busca completa em Alimentos e rótulos.
