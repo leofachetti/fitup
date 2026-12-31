@@ -328,3 +328,60 @@ test("Voltar do sistema preserva avaliação e percorre uma tela por vez", async
   }
   expect(await page.evaluate(() => history.state.depth)).toBe(base);
 });
+
+test("repetição por voz e por frequência preserva o original", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.SpeechRecognition = window.webkitSpeechRecognition = class {
+      start() {
+        this.onresult({
+          results: [
+            { 0: { transcript: "Repetir a última refeição." }, isFinal: true },
+          ],
+        });
+        this.onend();
+      }
+      abort() {}
+    };
+  });
+  await page.goto("/");
+  await page.getByText("Testar sem salvar").click();
+  const voice = page.getByRole("button", { name: "Registrar por voz" });
+  await voice.click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Nenhuma refeição até esta data.",
+  );
+  await page.goBack();
+  const day = page.getByLabel("Data do diário");
+  await day.fill("2024-05-01");
+  await page.getByText("Registrar refeição").click();
+  await page.getByLabel("Refeição").fill("Café da manhã");
+  for (const [i, v] of ["400", "20", "50", "13"].entries())
+    await page.getByRole("spinbutton").nth(i).fill(v);
+  await page.getByText("Salvar").click();
+  await day.fill("2024-05-02");
+  await voice.click();
+  await expect(page.getByText("Café da manhã", { exact: true })).toBeVisible();
+  await page.getByLabel("Horário da cópia").fill("08:25");
+  await page.getByText("Confirmar repetição").click();
+  await expect(
+    page.getByText("08:25 · Café da manhã · 400 kcal"),
+  ).toBeVisible();
+  await page.getByText("Repetir refeição").click();
+  await page.getByText("Frequentes").click();
+  await page.getByLabel("Buscar refeição").fill("cafe");
+  await expect(page.getByText(/· 2×/)).toBeVisible();
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  await page.screenshot({ path: "test-results/repeat.png", fullPage: true });
+  await page.goBack();
+  await page.getByText("Desfazer").click();
+  await expect(page.getByText("Nenhum registro neste dia.")).toBeVisible();
+  await day.fill("2024-05-01");
+  await expect(page.getByText(/Café da manhã · 400 kcal/)).toBeVisible();
+  await page.getByText("Repetir refeição").click();
+  await page.getByText("Confirmar repetição").click();
+  await expect(page.getByText("800 kcal", { exact: true })).toBeVisible();
+});

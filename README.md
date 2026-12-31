@@ -1,4 +1,4 @@
-# FitUp • 0.5.1
+# FitUp • 0.6.0
 
 [Abrir FitUp](https://leofachetti.github.io/fitup/)
 Entre com e-mail e senha ou escolha Testar sem salvar. A demonstração perde os dados ao recarregar ou sair. Os dados do diário conectado ficam no Supabase. O primeiro acesso fixa o fuso do dispositivo no perfil. Ao trocar de dispositivo, recarregue para atualizar os dados.
@@ -57,3 +57,11 @@ Aplicar a migration comparisons antes da interface. Para voltar, reverter apenas
 ## Navegação • 0.5.1
 
 O gesto Voltar do Android e os botões Voltar percorrem o histórico da sessão. Ao sair do gráfico, a avaliação aberta no avatar é preservada. O Diário é a raiz. Nessa tela, Voltar mantém o comportamento normal do navegador. Voltar em um formulário descarta alterações ainda não salvas.
+
+## Repetir refeições • 0.6.0
+
+Depois de registrar uma refeição, escolha o dia de destino e toque em Repetir refeição. Busque pelo nome em Recentes ou Frequentes. A lista considera o histórico até o dia selecionado, inclusive. Frequentes mostra refeições idênticas registradas pelo menos duas vezes, em ordem de frequência. Versões diferentes de uma receita ficam separadas.
+
+Em Registrar por voz, diga “repetir a última refeição”. O FitUp usa o dia e o horário de consumo mais recentes até a data selecionada. Se houver refeições diferentes no mesmo minuto, escolha pela lista. Confira o conteúdo, a data e o horário editável antes de confirmar. Desfazer exclui a cópia recém-criada.
+
+A cópia conserva os valores, ingredientes e versões originais. Para consumir uma receita atualizada, abra Receitas e use a versão atual. A entrega usa as tabelas e permissões existentes. Para reverter, basta republicar a interface anterior.

@@ -62,3 +62,8 @@ Manter uma única abertura com a marca FitUp desde o HTML inicial até a primeir
 ## Navegação 0.5.1
 - Registrar cada tela interna na History API. Gesto Voltar do Android e botão Voltar retornam uma etapa por vez. Gráfico → avaliação de origem → Diário. Edição aberta pelo histórico → histórico → avaliação. No Diário, permitir a saída normal. Não interceptar gestos da borda para simular o botão do sistema.
 - Nunca incluir dados pessoais em history.state ou na URL. Manter a seleção do gráfico independente da avaliação exibida no avatar. Testar navegação real do navegador, incluindo voltar após consultar outra data e após salvar.
+
+## Implementação 0.6
+- Repetir refeição pelo diário ou pelo comando completo “repetir a última refeição”. Usar dia e horário de consumo até a data selecionada. Em empate de refeições distintas, pedir escolha. Não ignorar complementos de uma fala.
+- Recentes por data e hora, Frequentes a partir de duas ocorrências idênticas. Agrupar por nome, nutrientes, ingredientes, quantidades, unidades e fontes, preservando a versão de receita.
+- Revisar a cópia antes de salvar. Criar novo lançamento com ID próprio, no dia selecionado e com horário editável. Não recalcular nutrientes a partir de versões novas. Desfazer afeta só a cópia. Manter Voltar do sistema.

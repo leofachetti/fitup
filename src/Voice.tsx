@@ -1,3 +1,6 @@
+import { Breakdown } from "./Breakdown";
+import { Review, type RepeatProps } from "./Repeat";
+import { repeatCommand } from "./repeat";
 import { useEffect, useRef, useState } from "react";
 import {
   foods,
@@ -29,22 +32,8 @@ const speech = window as Window & {
 const EngineClass = speech.SpeechRecognition ?? speech.webkitSpeechRecognition;
 const fmt = (v: number) =>
   v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
-export function Breakdown({ parts }: { parts: Part[] }) {
-  return (
-    <ul className="my-3">
-      {parts.map((p, i) => (
-        <li key={i} className="border-b border-green-900/15 py-2 wrap-anywhere">
-          <b>{p.name}</b> · {fmt(p.amount)} {p.unit}
-          <div className="text-sm">
-            {fmt(p.values.kcal)} kcal ·{" "}
-            {p.source.startsWith("Receita") ? "Receita salva" : p.source}
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
 export function Voice({
+  repeat,
   recipes,
   saveRecipe,
   saveMeal,
@@ -52,6 +41,7 @@ export function Voice({
   record,
   correction,
 }: {
+  repeat: RepeatProps;
   recipes: Recipe[];
   saveRecipe: (r: Recipe) => void;
   saveMeal: (name: string, parts: Part[]) => void;
@@ -120,6 +110,7 @@ export function Voice({
       old?.abort();
     };
   }, []);
+  const repeating = record && !recipe && !correction && repeatCommand(text);
   const { parts, unknown } = parse(text, recipes);
   const total = totals(parts);
   const existing = latest(recipes).find(
@@ -209,6 +200,11 @@ export function Voice({
           </label>
         </>
       )}
+      {record && !correction && (
+        <p className="mt-2 text-sm">
+          Você também pode dizer “repetir a última refeição”.
+        </p>
+      )}
       <label>
         {recipe ? "Ingredientes" : "O que você comeu?"}
         <textarea
@@ -224,78 +220,98 @@ export function Voice({
         {listening ? "Parar de ouvir" : text ? "Ditar novamente" : "Ditar"}
       </button>
       <p role="status">{message}</p>
-      <details className="my-3 text-sm">
-        <summary>Alimentos e medidas disponíveis</summary>
-        <p>
-          Informe o peso em gramas ou kg. Um ovo equivale a 50 g e uma banana a
-          118 g. Confira o preparo.
-        </p>
-        {foods.map((f) => (
-          <p key={f.name}>
-            {f.name} · {f.source}
+      {repeating ? (
+        listening ? null : repeat.history.length > 1 &&
+          repeat.history[0].entry.date === repeat.history[1].entry.date &&
+          repeat.history[0].entry.time === repeat.history[1].entry.time ? (
+          <p role="alert">
+            Há refeições diferentes nesse horário. Volte ao diário e escolha em
+            Repetir refeição.
           </p>
-        ))}
-        <p>
-          Para receitas, diga o nome ou “meia porção de” e o nome. Separe os
-          itens com “mais”.
-        </p>
-      </details>
-      {!listening && text && unknown.length > 0 && (
-        <p role="alert" className="rounded-xl p-3 bg-amber-100 wrap-anywhere">
-          Confira a quantidade e o alimento em “{unknown.join("”, “")}”. Corrija
-          o texto ou use o registro manual.
-        </p>
-      )}
-      {parts.length > 0 && (
+        ) : repeat.history.length ? (
+          <Review entry={repeat.history[0].entry} {...repeat} />
+        ) : (
+          <p role="alert">Nenhuma refeição até esta data.</p>
+        )
+      ) : (
         <>
-          <Breakdown parts={parts} />
-          <div className="bg-green-900 text-white rounded-2xl p-4 mb-3">
-            <strong className="text-2xl">{fmt(total.kcal)} kcal</strong>
-            <p className="text-sm">
-              Proteínas {fmt(total.proteina)} g · Carboidratos{" "}
-              {fmt(total.carbo)} g · Gorduras {fmt(total.gordura)} g
+          <details className="my-3 text-sm">
+            <summary>Alimentos e medidas disponíveis</summary>
+            <p>
+              Informe o peso em gramas ou kg. Um ovo equivale a 50 g e uma
+              banana a 118 g. Confira o preparo.
             </p>
-            {recipe && Number(count) > 0 && (
-              <p>{fmt(total.kcal / Number(count))} kcal por porção</p>
-            )}
-          </div>
+            {foods.map((f) => (
+              <p key={f.name}>
+                {f.name} · {f.source}
+              </p>
+            ))}
+            <p>
+              Para receitas, diga o nome ou “meia porção de” e o nome. Separe os
+              itens com “mais”.
+            </p>
+          </details>
+          {!listening && text && unknown.length > 0 && (
+            <p
+              role="alert"
+              className="rounded-xl p-3 bg-amber-100 wrap-anywhere"
+            >
+              Confira a quantidade e o alimento em “{unknown.join("”, “")}”.
+              Corrija o texto ou use o registro manual.
+            </p>
+          )}
+          {parts.length > 0 && (
+            <>
+              <Breakdown parts={parts} />
+              <div className="bg-green-900 text-white rounded-2xl p-4 mb-3">
+                <strong className="text-2xl">{fmt(total.kcal)} kcal</strong>
+                <p className="text-sm">
+                  Proteínas {fmt(total.proteina)} g · Carboidratos{" "}
+                  {fmt(total.carbo)} g · Gorduras {fmt(total.gordura)} g
+                </p>
+                {recipe && Number(count) > 0 && (
+                  <p>{fmt(total.kcal / Number(count))} kcal por porção</p>
+                )}
+              </div>
+            </>
+          )}
+          {existing && <p>Uma nova versão manterá os registros anteriores.</p>}
+          <button
+            className="primary disabled:opacity-50"
+            disabled={
+              !ready ||
+              (recipe &&
+                (!validName(name) ||
+                  !(Number(count) >= 0.01 && Number(count) <= 9999)))
+            }
+            onClick={() => {
+              if (recipe)
+                saveRecipe({
+                  id: crypto.randomUUID(),
+                  name: name.trim(),
+                  parts,
+                  portions: Number(count),
+                });
+              else
+                saveMeal(
+                  parts
+                    .map((p) => p.name)
+                    .join(" + ")
+                    .slice(0, 80),
+                  parts,
+                );
+            }}
+          >
+            {recipe
+              ? existing
+                ? "Salvar nova versão"
+                : "Salvar receita"
+              : correction
+                ? "Salvar correção"
+                : "Confirmar refeição"}
+          </button>
         </>
       )}
-      {existing && <p>Uma nova versão manterá os registros anteriores.</p>}
-      <button
-        className="primary disabled:opacity-50"
-        disabled={
-          !ready ||
-          (recipe &&
-            (!validName(name) ||
-              !(Number(count) >= 0.01 && Number(count) <= 9999)))
-        }
-        onClick={() => {
-          if (recipe)
-            saveRecipe({
-              id: crypto.randomUUID(),
-              name: name.trim(),
-              parts,
-              portions: Number(count),
-            });
-          else
-            saveMeal(
-              parts
-                .map((p) => p.name)
-                .join(" + ")
-                .slice(0, 80),
-              parts,
-            );
-        }}
-      >
-        {recipe
-          ? existing
-            ? "Salvar nova versão"
-            : "Salvar receita"
-          : correction
-            ? "Salvar correção"
-            : "Confirmar refeição"}
-      </button>
     </>
   );
 }

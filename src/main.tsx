@@ -2,11 +2,14 @@ import { useNavigation } from "./navigation";
 import { Report } from "./Report";
 import { Progress } from "./Progress";
 import "./progress.css";
-import { Voice, Breakdown } from "./Voice";
+import { copyMeal, mealHistory } from "./repeat";
+import { Repeat } from "./Repeat";
+import { Breakdown } from "./Breakdown";
+import { Voice } from "./Voice";
 import { totals } from "./food";
 import { addRecipe } from "./cloud";
 import { GoalForm } from "./GoalForm";
-import { useState, useEffect } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   fields,
@@ -145,6 +148,14 @@ function App({
       storeMeal(entry);
     }
   }
+  const history = useMemo(() => mealHistory(entries, date), [entries, date]);
+  const repeat = {
+    history,
+    date,
+    time: nowInProfile().time,
+    save: (entry: Entry, time: string) =>
+      storeMeal(copyMeal(entry, request, date, time)),
+  };
   const diff = (goal?.kcal ?? 0) - total.kcal;
   return (
     <>
@@ -219,8 +230,11 @@ function App({
               );
             }}
           />
+        ) : mode === "repeat" ? (
+          <Repeat {...repeat} close={close} />
         ) : mode === "voice" || mode === "recipes" ? (
           <Voice
+            repeat={repeat}
             close={close}
             record={mode === "voice"}
             recipes={recipes}
@@ -405,6 +419,14 @@ function App({
               </button>
               <button onClick={() => open("recipes")}>Receitas</button>
             </div>
+            {history.length > 0 && (
+              <button
+                className="w-full mt-2 bg-white border border-green-900/20"
+                onClick={() => open("repeat")}
+              >
+                <span aria-hidden="true">↻ </span>Repetir refeição
+              </button>
+            )}
             <h2 className="mt-6">Refeições</h2>
             {!entries.some((e) => e.date === date) && (
               <p>Nenhum registro neste dia.</p>
