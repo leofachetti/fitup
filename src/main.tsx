@@ -454,7 +454,9 @@ function App({
             <p className="text-xs my-2">
               O navegador pode processar a fala online. O FitUp não guarda
               áudio. Para buscar produtos desconhecidos, o FitUp pode enviar o
-              nome ao Open Food Facts.
+              nome ao Open Food Facts.{" "}
+              {owner &&
+                "Se necessário, a transcrição final pode ser enviada à OpenAI para interpretação."}
             </p>
             <div className="flex gap-2">
               <button className="grow" onClick={() => open("entry")}>

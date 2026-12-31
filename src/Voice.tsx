@@ -1,3 +1,4 @@
+import { useInterpreter } from "./interpret";
 import { useMatches, Results } from "./Lookup";
 import { resolved, exact } from "./search";
 import { Breakdown } from "./Breakdown";
@@ -76,6 +77,7 @@ export function Voice({
     hear(false);
   }
   function start() {
+    ai.reset();
     heard(false);
     trust(false);
     allow(false);
@@ -132,12 +134,21 @@ export function Voice({
     };
   }, []);
   const repeating = record && !recipe && !correction && repeatCommand(text);
-  const parsed = parse(text, recipes, labels);
+  const local = parse(text, recipes, labels);
+  const needsAI =
+    online &&
+    record &&
+    !recipe &&
+    !repeating &&
+    !listening &&
+    local.unknown.some((item) => !local.queries.some((q) => q.raw === item));
+  const ai = useInterpreter(text, needsAI, spoken);
+  const parsed = ai.suggestion ? parse(ai.suggestion, recipes, labels) : local;
   const search = useMatches(
-    text,
+    ai.suggestion ?? text,
     parsed.queries,
-    !listening && !repeating,
-    online && (spoken || lookupOnline),
+    !listening && !repeating && !ai.pending,
+    online && (spoken || lookupOnline || !!ai.suggestion),
   );
   const parts = [...parsed.parts, ...resolved(search.matches)];
   const unknown = parsed.unknown.filter(
@@ -167,6 +178,7 @@ export function Voice({
   useEffect(() => {
     if (
       ready &&
+      !ai.suggestion &&
       spoken &&
       confident &&
       parsed.precise &&
@@ -270,7 +282,7 @@ export function Voice({
         </p>
       )}
       <label>
-        {recipe ? "Ingredientes" : "O que você comeu?"}
+        {recipe ? "Ingredientes" : "O que você consumiu?"}
         <textarea
           className="w-full bg-white rounded-xl border border-green-900/30 p-3"
           rows={3}
@@ -278,6 +290,7 @@ export function Voice({
           placeholder="100 g de frango mais 200 g de arroz integral"
           value={text}
           onChange={(e) => {
+            ai.reset();
             heard(false);
             allow(false);
             trust(false);
@@ -314,6 +327,29 @@ export function Voice({
               {record && !correction && <li>“Repetir a última refeição”</li>}
             </ul>
           </details>
+          {ai.pending && <p role="status">Interpretando com a OpenAI…</p>}
+          {ai.message && (
+            <p role="status" className="mb-3">
+              {ai.message}
+            </p>
+          )}
+          {needsAI &&
+            !spoken &&
+            !ai.pending &&
+            !ai.suggestion &&
+            !ai.message &&
+            text.length <= 500 && (
+              <button className="w-full mb-3" onClick={ai.ask}>
+                Interpretar texto com a OpenAI
+              </button>
+            )}
+          {ai.suggestion && (
+            <div className="bg-green-50 rounded-2xl p-3 mb-3 wrap-anywhere">
+              <strong>Confira o que a IA entendeu</strong>
+              <p>{ai.suggestion}</p>
+              <small>Compare com o texto original antes de registrar.</small>
+            </div>
+          )}
           <Results {...search} />
           {!listening &&
             online &&
@@ -326,6 +362,8 @@ export function Voice({
             )}
           {!listening &&
             !search.pending &&
+            !ai.pending &&
+            !ai.message &&
             text &&
             unknown.some(
               (raw) =>
@@ -388,7 +426,7 @@ export function Voice({
                 : "Salvar receita"
               : correction
                 ? "Salvar correção"
-                : "Confirmar refeição"}
+                : "Registrar consumo"}
           </button>
         </>
       )}

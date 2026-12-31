@@ -306,7 +306,7 @@ export function Catalog({
       )}
       {general.length > 0 && (
         <>
-          <h3 className="font-bold mt-4 mb-2">Referências USDA</h3>
+          <h3 className="font-bold mt-4 mb-2">Referências nutricionais</h3>
           {general.map(card)}
         </>
       )}

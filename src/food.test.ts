@@ -46,9 +46,9 @@ const juice: Label = {
   gordura: 0,
 };
 it("reconhece todos os nomes do catálogo e preserva seus dados por 100 g", () => {
-  expect(foods.length).toBe(45);
+  expect(foods.length).toBe(46);
   for (const f of foods) {
-    const part = parse("100 g de " + f.name, []).parts[0];
+    const part = parse("100 " + (f.unit ?? "g") + " de " + f.name, []).parts[0];
     expect(part?.source, f.name).toBe(f.source);
     expect(Object.values(part.values).map((v) => Number(v.toFixed(5)))).toEqual(
       f.numbers,

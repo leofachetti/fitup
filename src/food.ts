@@ -67,6 +67,19 @@ export const foods: Food[] = [
     piece: 118,
   },
   ...catalog,
+  {
+    name: "Heineken 0.0",
+    aliases: [
+      "heineken zero",
+      "cerveja heineken zero",
+      "heineken 0,0",
+      "cerveja heineken 0.0",
+      "heineken sem alcool",
+    ],
+    unit: "ml",
+    numbers: [21, 0.4, 4.8, 0],
+    source: "Heineken Brasil · 0.0",
+  },
 ];
 export const normalize = (s: string) =>
   s
@@ -185,7 +198,21 @@ export function parse(text: string, recipes: Recipe[], labels: Label[] = []) {
   for (const raw of clean.split(
     /\s+(?:e|mais|com)\s+|\s*[+;\n]\s*|,(?!\d)\s*/,
   )) {
-    const line = raw.replace(/^a minha |^minha /, "");
+    let line = raw.replace(/^a minha |^minha /, "");
+    const can = line.match(
+      /^(?:(?:eu )?(?:tomei|bebi) )?(uma|duas|um|dois|\d+) (?:latinhas?|latas?|garrafas?|garrafinhas?|copos?) de (.+?) de (\d+(?:[.,]\d+)?) ?(ml|mililitros?|litros?|l)( zero)?$/,
+    );
+    if (can) {
+      const count = words[can[1]] ?? Number(can[1]);
+      const volume =
+        Number(can[3].replace(",", ".")) * (can[4].startsWith("l") ? 1000 : 1);
+      line =
+        String(Number((count * volume).toFixed(6))) +
+        " ml de " +
+        can[2] +
+        (can[5] ?? "");
+      precise = false;
+    }
     const m = line.match(
       /^(\d+(?:[.,]\d+)?|[a-z]+)\s*(kg|ml|mililitros?|litros?|l|gramas?|g|unidades?|porcao|porcoes)?(?: de)? (.+)$/,
     );
@@ -225,6 +252,18 @@ export function parse(text: string, recipes: Recipe[], labels: Label[] = []) {
       continue;
     }
     const food = byFood(name);
+    if (food?.unit === "ml") {
+      const amount =
+        unit === "ml" || unit.startsWith("mililitro")
+          ? n
+          : unit.startsWith("l")
+            ? n * 1000
+            : 0;
+      if (amount > 0) parts.push(serving(food, amount));
+      else unknown.push(raw);
+      precise = false;
+      continue;
+    }
     const grams = unit.startsWith("g")
       ? n
       : unit === "kg"

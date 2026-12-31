@@ -1,4 +1,4 @@
-# FitUp • 0.7.1
+# FitUp • 0.8.0
 
 [Abrir FitUp](https://leofachetti.github.io/fitup/)
 Entre com e-mail e senha ou escolha Testar sem salvar. A demonstração perde os dados ao recarregar ou sair. Os dados do diário conectado ficam no Supabase. O primeiro acesso fixa o fuso do dispositivo no perfil. Ao trocar de dispositivo, recarregue para atualizar os dados.
@@ -87,3 +87,20 @@ Exemplo de fala: “100 g de feijão carioca cozido”. O preparo genérico pode
 Na conta conectada, se a busca local não resolver, a função autenticada product-search envia somente o termo de produto extraído para [Open Food Facts](https://br.openfoodfacts.org/) (dados sob ODbL). O navegador pode usar seu próprio serviço de reconhecimento de voz. Não incluir informações pessoais no ditado. No teclado, toque em Buscar no Open Food Facts. Até seis itens desconhecidos por consulta. Nomes com números, termos longos e frases sem quantidade ou unidade podem exigir cadastro manual. Produtos sem dados completos ou sem unidade de referência identificável ficam fora. O modo de demonstração não faz busca externa.
 
 Publicar a função product-search com verificação JWT habilitada antes da interface. Ela consulta a sessão, limita chamadas por instância e não repassa credenciais. Se a fonte estiver fora do ar, usar o cadastro manual. O script de publicação do Pages não publica funções nem migrations.
+
+## 0.8.0 • Interpretação de consumo
+
+O FitUp tenta regras locais primeiro. Uma fala final que não pôde ser estruturada pode ser enviada inteira à OpenAI pela função interpret-consumption, apenas para contas autorizadas. No teclado, use Interpretar texto com a OpenAI. A IA só sugere os itens e as quantidades. Confira o texto e os nutrientes antes de tocar em Registrar consumo. Se o modelo não estiver disponível ou faltar a informação nutricional, corrija o texto ou registre manualmente. A busca por nome conhecido continua independente.
+
+O FitUp não grava o áudio e não salva o texto da consulta na telemetria. O navegador pode processar áudio online. A requisição usa store=false e está sujeita às políticas de dados da OpenAI. Não dite dados pessoais. O modelo recebe somente a descrição do consumo e as instruções de extração. Não recebe o diário.
+
+Embalagens com volume explícito podem ser entendidas localmente. A referência de [Heineken 0.0 no Brasil](https://www.heineken.com/br/pt/nossos-produtos/heineken-0-0/) é por 100 ml e se aplica apenas à variante sem álcool.
+
+### Operação
+
+1. Aplicar a migration interpreter. Por padrão, a lista de acesso fica vazia e o serviço desligado. Como administrador, incluir explicitamente o UUID verificado do titular em fitup_private.llm_access e ajustar enabled em fitup_private.llm_limits. Não usar o primeiro cadastro como critério.
+2. Cadastrar FITUP_OPENAI_API_KEY exclusivamente nos Secrets do projeto Supabase. Publicar interpret-consumption com verificação JWT ativa. O cliente não controla modelo, prompt ou URL.
+3. Testar primeiro em ambiente simulado. Para testar a integração real com saldo da API, ditar uma frase fora do padrão e conferir o resultado e o status em fitup_private.llm_usage.
+4. Desativar imediatamente novas reservas com `update fitup_private.llm_limits set enabled=false;`. Para reverter a interface, republicar a versão anterior sem apagar os registros.
+
+Cotas por padrão de 5 tentativas por minuto, 50 por dia por usuário, 200 por dia no total. Dia civil em São Paulo. Reserva de US$ 0,002 por chamada contra orçamento estimado de US$ 0,10 por dia. Erros sem medição mantêm a reserva. O custo estimado usa [GPT-4.1 mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini), US$ 0,40 e US$ 1,60 por milhão de tokens de entrada e saída. Não desconta cache. Conferir a fatura e atualizar preços e reserva ao trocar modelo. O limite vale para esta função, sem abranger outros usos da chave.

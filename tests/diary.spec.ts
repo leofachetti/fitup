@@ -197,6 +197,26 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
   expect(sent).toEqual([{ name: "achocolatado especial" }]);
   await expect(page.getByText("449 kcal", { exact: true })).toBeVisible();
   await page.goBack();
+  const ai: unknown[] = [];
+  await page.route("**/functions/v1/interpret-consumption", async (route) => {
+    ai.push(route.request().postDataJSON());
+    await route.fulfill({
+      json: {
+        status: "ok",
+        items: [{ name: "heineken zero", amount: 269, unit: "ml" }],
+      },
+    });
+  });
+  await page.getByRole("button", { name: "Registrar por voz" }).click();
+  await page.getByRole("textbox").fill("Foi uma Heineken zero, bebi 269 ml");
+  await page.getByText("Interpretar texto com a OpenAI").click();
+  await expect(page.getByText("Confira o que a IA entendeu")).toBeVisible();
+  await expect(page.getByText("56,49 kcal", { exact: true })).toBeVisible();
+  expect(ai).toEqual([{ text: "Foi uma Heineken zero, bebi 269 ml" }]);
+  await page.screenshot({ path: "test-results/ia.png", fullPage: true });
+  await page.getByText("Registrar consumo").click();
+  await expect(page.getByText(/Heineken 0.0 · 56,49 kcal/)).toBeVisible();
+  await page.getByText("Desfazer").click();
   await page.getByText("Sair").click();
   await expect(page.getByLabel("E-mail")).toBeVisible();
 });
@@ -224,8 +244,12 @@ test("ditado, trecho desconhecido, desfazer e receita", async ({ page }) => {
   await page.getByText("Testar sem salvar").click();
   await page.getByText("Registrar por voz").click();
   await expect(page.getByText("411 kcal", { exact: true })).toBeVisible();
-  await expect(page.getByText("Alimentos e medidas disponíveis")).toHaveCount(0);
-  const example = page.getByText("“Repetir a última refeição”", { exact: true });
+  await expect(page.getByText("Alimentos e medidas disponíveis")).toHaveCount(
+    0,
+  );
+  const example = page.getByText("“Repetir a última refeição”", {
+    exact: true,
+  });
   await expect(example).toBeHidden();
   await page.getByText("Como ditar?").click();
   await expect(example).toBeVisible();
@@ -234,9 +258,9 @@ test("ditado, trecho desconhecido, desfazer e receita", async ({ page }) => {
   await page.screenshot({ path: "test-results/voice.png", fullPage: true });
   const input = page.locator("textarea");
   await input.fill("um ovo mais salada");
-  await expect(page.getByText("Confirmar refeição")).toBeDisabled();
+  await expect(page.getByText("Registrar consumo")).toBeDisabled();
   await page.getByText("Ditar novamente").click();
-  await page.getByText("Confirmar refeição").click();
+  await page.getByText("Registrar consumo").click();
   await page.getByText("Desfazer").click();
   await expect(page.getByText("Nenhum registro neste dia.")).toBeVisible();
   await page.getByText("Receitas", { exact: true }).click();
@@ -246,7 +270,7 @@ test("ditado, trecho desconhecido, desfazer e receita", async ({ page }) => {
   await page.getByText("Salvar receita").click();
   await page.getByText("Receitas", { exact: true }).click();
   await page.getByText("Usar receita").click();
-  await page.getByText("Confirmar refeição").click();
+  await page.getByText("Registrar consumo").click();
   await expect(page.getByText(/Meu café · 77,5 kcal/)).toBeVisible();
 });
 test("avaliações parciais, recordes, edição retroativa e avatar", async ({
@@ -504,7 +528,7 @@ test("rótulo em ml, registro, edição e ditado sem recalcular a refeição", a
   await page.getByText("Registrar por voz").click();
 
   await expect(page.getByText("112 kcal", { exact: true })).toBeVisible();
-  await page.getByText("Confirmar refeição").click();
+  await page.getByText("Registrar consumo").click();
   await expect(page.getByText("157 kcal", { exact: true })).toBeVisible();
 });
 test("fala final precisa usa TACO e pergunta sobre preparo ambíguo", async ({
@@ -540,8 +564,8 @@ test("fala final precisa usa TACO e pergunta sobre preparo ambíguo", async ({
   await expect(page.getByText(/Feijão, carioca, cozido ·/)).toBeVisible();
   await page.getByText("Desfazer").click();
   await button.click();
-  await expect(page.getByText("Confirmar refeição")).toBeDisabled();
+  await expect(page.getByText("Registrar consumo")).toBeDisabled();
   await page.getByRole("button", { name: /Feijão, carioca, cru/ }).click();
-  await page.getByText("Confirmar refeição").click();
+  await page.getByText("Registrar consumo").click();
   await expect(page.getByText(/Feijão, carioca, cru ·/)).toBeVisible();
 });

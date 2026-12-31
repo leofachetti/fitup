@@ -37,7 +37,7 @@ Leia antes de alterar qualquer parte deste repositório. Atualize este arquivo q
 ## Sequência proposta
 
 0.1 Infra, testes e regras de cálculo. 0.2 Login, isolamento, metas, diário manual e histórico. 0.3 Voz, correções e receitas. 0.4 Avaliações manuais, avatar e recordes. 0.5 Gráficos, retomada e revisão no Android. Registrar mudanças de escopo no README.
-Fora do escopo confirmado: fotos de evolução, coroa, animação de troféu, leitura de código de barras, reconhecimento por foto, água, Health Connect, sugestões automáticas e IA paga. Não habilitar sem decisão.
+Fora do escopo confirmado: fotos de evolução, coroa, animação de troféu, leitura de código de barras, reconhecimento por foto, água, Health Connect, sugestões automáticas e outros provedores de IA paga. Não habilitar sem decisão.
 
 ## Implementação 0.2
 - Login por e-mail e senha. Modo Testar sem salvar separado da sessão. Nunca migrar registros da demonstração para uma conta. Manter as leituras e escritas limitadas ao titular por RLS e descartar estado ao trocar de usuário.
@@ -77,3 +77,8 @@ Manter uma única abertura com a marca FitUp desde o HTML inicial até a primeir
 
 ## Registro por voz 0.7.1
 - Manter a ajuda “Como ditar?” recolhida, com exemplos curtos. Não listar alimentos, rótulos ou códigos de referência nessa ajuda. Manter a fonte junto ao item identificado e a busca completa em Alimentos e rótulos.
+
+## Implementação 0.8
+- Autorizada a API OpenAI como primeiro provedor de interpretação, apenas para a conta do titular. A exceção ao envio de nome isolado é a transcrição final de consumo não compreendida, com até 500 caracteres. Open Food Facts continua recebendo somente o nome. Não transmitir áudio, histórico, dados de conta ou rascunhos para o modelo.
+- Preferir regras locais e fontes verificadas. Aceitar também bebidas, embalagens e consumos avulsos. Para sugestões da IA, comparar com a frase original e exigir confirmação. Jamais aceitar nutrientes vindos do modelo. A IA não grava no diário.
+- Chave FITUP_OPENAI_API_KEY apenas nos Secrets do Supabase. Verificar JWT, sessão e lista de acesso antes de consumir crédito. Usar reserva atômica, teto estimado, chave de desligamento e telemetria sem texto nem credenciais. Nunca colocar IDs pessoais, segredos ou configurações privadas em Git. Não habilitar outras contas automaticamente.
