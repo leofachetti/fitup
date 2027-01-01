@@ -93,7 +93,17 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
     const req = route.request(),
       url = new URL(req.url());
     const key = url.pathname.split("/").pop()!;
-    if (key === "diary_profiles") await gate;
+    if (key === "home_summary") {
+      await gate;
+      return route.fulfill({
+        json: {
+          zone: "UTC",
+          day: new Date().toISOString().slice(0, 10),
+          consumed: 0,
+          goal: data.goal_versions.at(-1)?.nutrients.kcal ?? null,
+        },
+      });
+    }
     if (key === "token")
       return route.fulfill({
         json: {
@@ -121,13 +131,12 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
   await page.getByLabel("E-mail").fill(owner + "@example.invalid");
   await page.getByLabel("Senha").fill(crypto.randomUUID());
   await page.getByText("Entrar", { exact: true }).click();
-  await expect(page.locator(".launch")).toBeVisible();
-  await page
-    .locator(".launch img")
-    .evaluate((img: HTMLImageElement) => img.decode());
-  await page.screenshot({ path: "test-results/launch.png" });
+  await expect(page.locator(".launch")).toHaveCount(0);
+  await expect(page.getByText("Toque para falar")).toBeEnabled();
+  await expect(page.getByLabel("Digitar consumo")).toBeEnabled();
+  await page.screenshot({ path: "test-results/home.png" });
   resume();
-  await expect(page.locator(".launch")).toBeHidden();
+  await expect(page.getByText("0 kcal consumidas hoje")).toBeVisible();
   await page.getByLabel("Abrir diário").click();
   await page.getByText("Definir meta").click();
   await page.getByLabel("Calorias por dia").fill("2100");
@@ -366,19 +375,13 @@ test("avaliações parciais, recordes, edição retroativa e avatar", async ({
   ).toBeLessThanOrEqual(360);
 });
 
-test("abertura antes do JavaScript respeita movimento reduzido", async ({
-  page,
-}) => {
+test("HTML inicial dispensa a splash antes de executar JavaScript", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/*.js", (route) => route.abort());
   await page.goto("/");
-  await expect(page.getByRole("status")).toContainText("Preparando seu diário");
-  await expect(page.locator(".launch")).toBeVisible();
-  expect(
-    await page
-      .locator(".launch-track")
-      .evaluate((el) => getComputedStyle(el, "::after").animationName),
-  ).toBe("none");
+  await expect(page.locator("#root")).toBeEmpty();
+  await expect(page.locator(".launch")).toHaveCount(0);
+  await expect(page.getByText(/Preparando seu diário/)).toHaveCount(0);
 });
 test("gráfico, comparação, retomada e resumo por mês", async ({ page }) => {
   await page.goto("/");
