@@ -223,6 +223,42 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
   await page.getByText("Registrar consumo").click();
   await expect(page.getByText(/Heineken 0.0 · 56,49 kcal/)).toBeVisible();
   await page.getByText("Desfazer").click();
+  await page.goBack();
+  await page.route("**/functions/v1/product-search", (route) =>
+    route.fulfill({ json: [] }),
+  );
+  const estimates: unknown[] = [];
+  await page.route("**/functions/v1/interpret-consumption", (route) => {
+    estimates.push(route.request().postDataJSON());
+    return route.fulfill({
+      json: {
+        status: "ok",
+        items: [
+          {
+            name: "bolinho especial",
+            amount: 60,
+            unit: "g",
+            per100: { kcal: 200, proteina: 5, carbo: 45, gordura: 0 },
+          },
+        ],
+      },
+    });
+  });
+  await page.getByLabel("Digitar consumo").click();
+  await page
+    .getByLabel("O que você consumiu?")
+    .fill("dois ovos e uma fatia de bolinho especial");
+  await page.getByText("Estimar este item com IA").click();
+  await page.getByText("Usar estimativa").click();
+  expect(estimates).toEqual([
+    { text: "uma fatia de bolinho especial", estimate: true },
+  ]);
+  await expect(page.getByText("275 kcal", { exact: true })).toBeVisible();
+  await expect(page.getByText(/valores aproximados/)).toBeVisible();
+  await page.getByText("Registrar consumo", { exact: true }).click();
+  await expect(page.getByText("Registrado", { exact: true })).toBeVisible();
+  expect(data.meals.at(-1).parts[1].source).toContain("Estimativa da IA");
+  await page.getByLabel("Abrir diário").click();
   await page.getByText("Sair").click();
   await expect(page.getByLabel("E-mail")).toBeVisible();
 });

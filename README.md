@@ -1,7 +1,15 @@
-# FitUp • 0.9.0
+# FitUp • 0.9.1
 
 [Abrir FitUp](https://leofachetti.github.io/fitup/)
 Entre com e-mail e senha ou escolha Testar sem salvar. A demonstração perde os dados ao recarregar ou sair. Os dados do diário conectado ficam no Supabase. O primeiro acesso fixa o fuso do dispositivo no perfil. Ao trocar de dispositivo, recarregue para atualizar os dados.
+
+## 0.9.1 • Medidas caseiras e subtotal
+
+Ovos, pão francês e fatias de muçarela podem ser ditados juntos. Abra Ajustar quantidades para editar o peso total de cada alimento. A estimativa inicial usa 50 g por ovo, [50 g por pão francês](https://www.gov.br/agricultura/pt-br/assuntos/inspecao/produtos-vegetal/legislacao-programas-nacionais-e-seguranca-dos-alimentos-1/legislacao/legislacao-vinhos-e-bebidas/manual-de-orientacao-aos-consumidores_2008.pdf) e [20 g por fatia de muçarela](https://www.gliccare.com.br/carboidratos). Confira o preparo e, se disponível, o peso da embalagem ou balança.
+
+Se faltar um alimento, corrija só esse item. O subtotal não pode ser salvo. Estimar este item com IA envia até 120 caracteres à OpenAI pela função interpret-consumption, dentro das cotas existentes. O modo de estimativa é separado da interpretação comum. O app usa a quantidade para procurar referências e só oferece nutrientes da IA na falta de correspondência. Confira a sugestão, toque em Usar estimativa e revise antes de registrar. As estimativas são aproximadas e podem conter erros. A demonstração funciona sem IA.
+
+Publicar a função com JWT antes do Pages. Para reverter, restaurar o frontend e a função da 0.9.0. Não há migração.
 
 ## 0.9 • Início por voz
 

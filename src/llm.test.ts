@@ -121,3 +121,27 @@ it("usa saída estruturada sem armazenamento e contabiliza tokens", async () => 
     vi.unstubAllGlobals();
   }
 });
+
+import { validateEstimate } from "../supabase/functions/interpret-consumption/provider";
+it("restringe estimativas a um item e rejeita nutrientes incompatíveis", () => {
+  const item = {
+    name: "bolo",
+    amount: 60,
+    unit: "g",
+    per100: { kcal: 200, proteina: 5, carbo: 45, gordura: 0 },
+  };
+  const call = (items: unknown[]) =>
+    validateEstimate({ status: "ok", items }, "uma fatia de bolo");
+  expect(call([item]).items[0]).toEqual(item);
+  expect(() => call([item, item])).toThrow();
+  for (const bad of [
+    { kcal: 850 },
+    { gordura: -1 },
+    { carbo: NaN },
+    { proteina: 120 },
+  ]) {
+    expect(() =>
+      call([{ ...item, per100: { ...item.per100, ...bad } }]),
+    ).toThrow();
+  }
+});

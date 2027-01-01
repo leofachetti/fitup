@@ -109,3 +109,32 @@ test("permissão negada mantém uma saída por texto", async ({ page }) => {
   await page.goBack();
   await expect(page.getByText(/0 kcal consumidas hoje/)).toBeVisible();
 });
+
+test("café da manhã completo e ajuste individual antes de gravar", async ({
+  page,
+}) => {
+  await demo(page);
+  await page.getByLabel("Digitar consumo").click();
+  const text = page.getByLabel("O que você consumiu?");
+  await text.fill(
+    "comi no café da manhã dois ovos e duas fatias de mussarela com um pão francês",
+  );
+  await expect(page.getByText("424,51 kcal", { exact: true })).toBeVisible();
+  await page.getByText("Ajustar quantidades").click();
+  await page.getByLabel("Muçarela de leite integral (g)").fill("30");
+  await expect(page.getByText("394,61 kcal", { exact: true })).toBeVisible();
+  await page.getByText("Registrar consumo", { exact: true }).click();
+  await expect(
+    page.getByText(/Ovo cozido . Muçarela de leite integral . Pão francês/),
+  ).toBeVisible();
+  await page.getByText("Desfazer").click();
+  await page.getByLabel("Digitar consumo").click();
+  await text.fill("dois ovos e duas fatias de torta");
+  const save = page.getByText("Registrar consumo", { exact: true });
+  await expect(save).toBeDisabled();
+  await expect(page.getByText(/Subtotal parcial/)).toBeVisible();
+  await page.getByLabel("Corrigir só este item").fill("40 g de mussarela");
+  await page.getByText("Aplicar correção").click();
+  await expect(page.getByText("274,6 kcal", { exact: true })).toBeVisible();
+  await expect(save).toBeEnabled();
+});

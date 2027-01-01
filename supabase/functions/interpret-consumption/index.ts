@@ -45,7 +45,9 @@ Deno.serve(async (req) => {
     const body = await req.json();
     if (
       !body ||
-      Object.keys(body).length !== 1 ||
+      Object.keys(body).some((k) => k !== "text" && k !== "estimate") ||
+      ("estimate" in body &&
+        (body.estimate !== true || body.text?.length > 120)) ||
       typeof body.text !== "string" ||
       !body.text.trim() ||
       body.text.length > 500
@@ -64,7 +66,7 @@ Deno.serve(async (req) => {
       tin = null,
       tout = null;
     try {
-      const result = await engine.interpret(body.text);
+      const result = await engine.interpret(body.text, body.estimate === true);
       outcome = result.status;
       tin = result.input;
       tout = result.output;

@@ -46,7 +46,7 @@ const juice: Label = {
   gordura: 0,
 };
 it("reconhece todos os nomes do catálogo e preserva seus dados por 100 g", () => {
-  expect(foods.length).toBe(46);
+  expect(foods.length).toBe(47);
   for (const f of foods) {
     const part = parse("100 " + (f.unit ?? "g") + " de " + f.name, []).parts[0];
     expect(part?.source, f.name).toBe(f.source);
@@ -112,4 +112,22 @@ it("pesquisa apenas o nome do item restante, sem peso ou texto da refeição", a
   expect(safeName("suco ontem na rua")).toBe(false);
   expect(safeName("suco 5551234")).toBe(false);
   expect(parse("100 ml de aveia", []).queries).toEqual([]);
+});
+
+it.each([
+  "comi no café da manhã dois ovos e duas fatias de mussarela com um pão francês",
+  "2 unidade de ovos mais 2 unidade de fatias de mussarela mais 1 unidade de pão francês",
+  "dois ovos, duas fatias de queijo muçarela e um pão francês",
+])("resolve todas as medidas de %s sem registro automático", (text) => {
+  const r = parse(text, []);
+  expect(r.unknown).toEqual([]);
+  expect(r.parts.map((p) => p.amount)).toEqual([100, 40, 50]);
+  expect(totals(r.parts).kcal).toBeCloseTo(424.505075);
+  expect(r.precise).toBe(false);
+  expect(r.parts.every((p) => p.source.includes("peso estimado"))).toBe(true);
+});
+it("não inventa peso para qualquer fatia e não troca gramas por unidades", () => {
+  expect(parse("duas fatias de torta", []).unknown).toHaveLength(1);
+  expect(parse("70 g de pão francês", []).parts[0].amount).toBe(70);
+  expect(parse("2 pães franceses", []).parts[0].amount).toBe(100);
 });

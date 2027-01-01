@@ -1,3 +1,5 @@
+import { ResolveItem } from "./ResolveItem";
+import { fields } from "./domain";
 import { Wave } from "./Home";
 import { useInterpreter } from "./interpret";
 import { useMatches, Results } from "./Lookup";
@@ -74,6 +76,12 @@ export function Voice({
   const [spoken, heard] = useState(false);
   const [lookupOnline, allow] = useState(false);
   const [confident, trust] = useState(false);
+  const [fixes, fix] = useState<Record<number, Part>>({});
+  const [amounts, adjust] = useState<Record<string, string>>({});
+  function resetItems() {
+    fix({});
+    adjust({});
+  }
   const sent = useRef(false);
   const ref = useRef<Recognition | null>(null);
   function stop() {
@@ -83,6 +91,7 @@ export function Voice({
     hear(false);
   }
   function start() {
+    resetItems();
     setText("");
     ai.reset();
     heard(false);
@@ -150,17 +159,63 @@ export function Voice({
     !listening &&
     local.unknown.some((item) => !local.queries.some((q) => q.raw === item));
   const ai = useInterpreter(text, needsAI, spoken);
-  const parsed = ai.suggestion ? parse(ai.suggestion, recipes, labels) : local;
+  const suggested = ai.suggestion
+    ? parse(ai.suggestion, recipes, labels)
+    : undefined;
+  // Never replace a structured list with a shorter interpretation.
+  // "Foi uma bebida, bebi 269 ml" is one drink, not two foods.
+  const expected =
+    local.parts.length +
+    local.unknown.filter(
+      (raw) =>
+        !/^(?:(?:bebi|tomei|comi) )?\d+(?:[.,]\d+)? ?(?:g|gramas?|kg|ml|litros?|l)$/.test(
+          raw,
+        ),
+    ).length;
+  const dropped =
+    suggested && suggested.parts.length + suggested.unknown.length < expected;
+  const parsed = suggested && !dropped ? suggested : local;
+  useEffect(() => resetItems(), [ai.suggestion]);
   const search = useMatches(
     ai.suggestion ?? text,
     parsed.queries,
     !listening && !repeating && !ai.pending,
     online && (spoken || lookupOnline || !!ai.suggestion),
   );
-  const parts = [...parsed.parts, ...resolved(search.matches)];
-  const unknown = parsed.unknown.filter(
-    (raw) => !search.matches.some((m) => m.query.raw === raw && m.selected),
-  );
+  const rows = parsed.parts.map((part, i) => ({ key: "p" + i, part }));
+  const missing: {
+    raw: string;
+    i: number;
+    query?: (typeof parsed.queries)[number];
+  }[] = [];
+  const seen = new Set<number>();
+  let undecided = false;
+  parsed.unknown.forEach((raw, i) => {
+    const j = parsed.queries.findIndex((q, k) => q.raw === raw && !seen.has(k));
+    if (j >= 0) seen.add(j);
+    const match = search.matches[j];
+    const part = fixes[i] ?? (match && resolved([match])[0]);
+    if (part) rows.push({ key: "u" + i, part });
+    else if (match?.choices.length) undecided = true;
+    else missing.push({ raw, i, query: parsed.queries[j] });
+  });
+  const incomplete =
+    missing.length > 0 || undecided || search.pending || ai.pending;
+  let invalid = false;
+  const parts = rows.map(({ part, key }) => {
+    if (amounts[key] === undefined) return part;
+    const amount = Number(amounts[key].replace(",", "."));
+    if (!(amount >= 0.01 && amount <= 99999)) {
+      invalid = true;
+      return part;
+    }
+    const values = { ...part.values };
+    for (const f of fields) values[f] = (values[f] * amount) / part.amount;
+    const source = part.source
+      .replace(/ · peso estimado .+$/, " · peso ajustado")
+      .replace("quantidade estimada pela IA", "quantidade ajustada");
+    return { ...part, amount, values, source };
+  });
   const mealName = parts
     .map((p) => p.name)
     .join(" + ")
@@ -178,13 +233,14 @@ export function Voice({
     !listening &&
     parts.length > 0 &&
     parts.length <= 60 &&
-    !search.pending &&
-    !unknown.length &&
-    parsed.queries.length === resolved(search.matches).length &&
+    !incomplete &&
+    !invalid &&
     Object.values(total).every((v) => v <= 99999);
   useEffect(() => {
     if (
       ready &&
+      !Object.keys(fixes).length &&
+      !Object.keys(amounts).length &&
       !ai.suggestion &&
       spoken &&
       confident &&
@@ -274,6 +330,7 @@ export function Voice({
               className="mt-2"
               onClick={() => {
                 stop();
+                resetItems();
                 setRecipe(false);
                 setText(r.name);
               }}
@@ -284,6 +341,7 @@ export function Voice({
               className="mt-2 ml-2"
               onClick={() => {
                 stop();
+                resetItems();
                 setName(r.name);
                 setCount(String(r.portions));
                 setText(
@@ -340,6 +398,7 @@ export function Voice({
           placeholder="100 g de frango mais 200 g de arroz integral"
           value={text}
           onChange={(e) => {
+            resetItems();
             ai.reset();
             heard(false);
             allow(false);
@@ -388,6 +447,7 @@ export function Voice({
             !ai.pending &&
             !ai.suggestion &&
             !ai.message &&
+            !Object.keys(fixes).length &&
             text.length <= 500 && (
               <button className="w-full mb-3" onClick={ai.ask}>
                 Interpretar texto com a OpenAI
@@ -405,33 +465,75 @@ export function Voice({
             online &&
             !spoken &&
             !lookupOnline &&
+            !Object.keys(fixes).length &&
             search.matches.some((m) => !m.choices.length) && (
               <button onClick={() => allow(true)}>
                 Buscar no Open Food Facts
               </button>
             )}
+          {dropped && (
+            <p role="alert">
+              A IA retornou menos itens. Mantivemos a lista original.
+            </p>
+          )}
           {!listening &&
-            !search.pending &&
             !ai.pending &&
-            !ai.message &&
+            !search.pending &&
             text &&
-            unknown.some(
-              (raw) =>
-                !search.matches.some(
-                  (m) => m.query.raw === raw && m.choices.length,
-                ),
-            ) && (
-              <p
-                role="alert"
-                className="rounded-xl p-3 bg-amber-100 wrap-anywhere"
-              >
-                Confira a quantidade e o alimento em “{unknown.join("”, “")}”.
-                Corrija o texto ou use o registro manual.
-              </p>
-            )}
+            missing.map(({ raw, i, query }) => (
+              <ResolveItem
+                key={JSON.stringify([text, ai.suggestion, i])}
+                raw={raw}
+                query={query}
+                online={online && record && !recipe}
+                labels={labels}
+                recipes={recipes}
+                apply={(part) => {
+                  trust(false);
+                  fix((prev) => ({ ...prev, [i]: part }));
+                }}
+              />
+            ))}
           {parts.length > 0 && (
             <>
               <Breakdown parts={parts} />
+              {!recipe && (
+                <details className="mb-3">
+                  <summary className="cursor-pointer py-2 underline">
+                    Ajustar quantidades
+                  </summary>
+                  {rows.map(({ part, key }) => (
+                    <label
+                      key={key}
+                      className="flex items-center gap-2 justify-between wrap-anywhere"
+                    >
+                      {part.name} ({part.unit})
+                      <input
+                        className="w-24 shrink-0"
+                        inputMode="decimal"
+                        type="number"
+                        min="0.01"
+                        step="any"
+                        max="99999"
+                        value={amounts[key] ?? part.amount}
+                        onChange={(e) => {
+                          trust(false);
+                          adjust({ ...amounts, [key]: e.target.value });
+                        }}
+                      />
+                    </label>
+                  ))}
+                </details>
+              )}
+              {invalid && (
+                <p role="alert">Revise as quantidades antes de salvar.</p>
+              )}
+              {incomplete && (
+                <p role="status" className="mb-2">
+                  Subtotal parcial · ainda há itens pendentes. Nada foi
+                  registrado.
+                </p>
+              )}
               <div className="bg-green-900 text-white rounded-2xl p-4 mb-3">
                 <strong className="text-2xl">{fmt(total.kcal)} kcal</strong>
                 <p className="text-sm">
@@ -443,6 +545,12 @@ export function Voice({
                 )}
               </div>
             </>
+          )}
+          {parts.some((p) => p.source.includes("IA")) && (
+            <p className="my-3">
+              Estimativa da IA · valores aproximados. Confira antes de
+              registrar.
+            </p>
           )}
           {existing && <p>Uma nova versão manterá os registros anteriores.</p>}
           <button

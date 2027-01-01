@@ -140,6 +140,7 @@ export const catalog = [
   },
   {
     name: "Muçarela de leite integral",
+    slice: 20,
     aliases: ["muçarela", "mussarela", "queijo mussarela", "queijo muçarela"],
     source: "USDA SR Legacy · FDC 170845",
     numbers: [299.0, 22.17, 2.4, 22.14],

@@ -27,6 +27,7 @@ export type Food = {
   source: string;
   numbers: number[];
   piece?: number;
+  slice?: number;
 };
 export const foods: Food[] = [
   {
@@ -65,6 +66,13 @@ export const foods: Food[] = [
     source: "USDA SR28 · 09040",
     numbers: [89, 1.09, 22.84, 0.33],
     piece: 118,
+  },
+  {
+    name: "Pão francês",
+    aliases: ["pães franceses", "pão de sal", "pães de sal"],
+    source: "TACO 4 · 53",
+    numbers: [299.81015, 7.95357, 58.64643, 3.10333],
+    piece: 50,
   },
   ...catalog,
   {
@@ -183,6 +191,7 @@ export function parse(text: string, recipes: Recipe[], labels: Label[] = []) {
       /^(?:eu )?(?:comi|ingeri|estou comendo|to comendo|registrar|corrigir) /,
       "",
     )
+    .replace(/^(?:no cafe da manha|no almoco|no jantar|no lanche)[,:]? +/, "")
     .replace(/[.!]$/, "");
   const queries: import("./search").Query[] = [];
   let precise = true;
@@ -264,6 +273,18 @@ export function parse(text: string, recipes: Recipe[], labels: Label[] = []) {
       precise = false;
       continue;
     }
+    const slice = name.match(/^fatias? de (.+)$/);
+    if (slice && n > 0 && (!unit || unit.startsWith("unidade"))) {
+      const cheese = byFood(slice[1]);
+      const custom = personal.find((f) => recipeKey(f.name) === slice[1]);
+      if (cheese?.slice && (!custom || custom.unit === "g")) {
+        const part = serving(custom ?? cheese, n * cheese.slice);
+        part.source += " · peso estimado (" + cheese.slice + " g por fatia)";
+        parts.push(part);
+        precise = false;
+        continue;
+      }
+    }
     const grams = unit.startsWith("g")
       ? n
       : unit === "kg"
@@ -296,7 +317,10 @@ export function parse(text: string, recipes: Recipe[], labels: Label[] = []) {
       unknown.push(raw || "Quantidade e alimento");
       continue;
     }
-    parts.push(serving(food, grams));
+    const part = serving(food, grams);
+    if ((!unit || unit.startsWith("unidade")) && food.piece)
+      part.source += " · peso estimado (" + food.piece + " g por unidade)";
+    parts.push(part);
   }
   return { parts, unknown, queries, precise };
 }
