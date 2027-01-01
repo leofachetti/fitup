@@ -13,6 +13,8 @@ type Mode =
   | "entry"
   | "keyboard"
   | "voice"
+  | "recipeDetail"
+  | "recipeEdit"
   | "recipes";
 type Screen = "home" | "menu" | "diary" | View | Mode;
 
@@ -92,6 +94,8 @@ export function useNavigation() {
     screen === "entry" ||
     screen === "keyboard" ||
     screen === "voice" ||
+    screen === "recipeDetail" ||
+    screen === "recipeEdit" ||
     screen === "recipes"
       ? screen
       : null;
@@ -102,7 +106,7 @@ export function useNavigation() {
     : "show";
   return {
     screen,
-    fromHome: depth === 1,
+    fromHome: depth === 1 || (depth === 2 && mode === "recipeDetail"),
     correcting:
       mode === "modify" ||
       (mode === "voice" && stack.current[depth - 1] === "modify"),
@@ -122,7 +126,10 @@ export function useNavigation() {
     go: (next: View) => (next === "show" ? back(root, true) : push(next)),
     finish: () =>
       back(
-        mode === "voice" && stack.current[depth - 1] === "modify"
+        mode === "recipeDetail" ||
+          (mode === "recipeEdit" &&
+            stack.current[depth - 1] === "recipeDetail") ||
+          (mode === "voice" && stack.current[depth - 1] === "modify")
           ? depth - 2
           : depth - 1,
         true,

@@ -1,0 +1,181 @@
+.kitchen {
+  overflow-wrap: anywhere;
+}
+.k-title,
+.k-caption,
+.k-empty,
+.k-detail,
+.k-summary {
+  text-align: center;
+}
+.k-title {
+  margin: 18px 0 14px;
+}
+.k-title svg {
+  margin: auto;
+  color: var(--lime);
+}
+.kitchen h2 {
+  font-size: 24px;
+  margin-top: 6px;
+}
+.k-caption,
+.k-empty,
+.kitchen small,
+.kitchen p {
+  color: #bfc4c3;
+  font-size: 14px;
+}
+.k-caption {
+  margin: -9px auto 20px;
+}
+.k-empty {
+  margin: 30px auto;
+  max-width: 27ch;
+}
+.kitchen label {
+  font-size: 14px;
+  margin: 12px 0;
+}
+.kitchen label :is(input, textarea, select) {
+  margin-top: 5px;
+  min-height: 46px;
+}
+.kitchen textarea,
+.kitchen .bg-white {
+  color: white;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+}
+.kitchen input:read-only {
+  color: #ccc;
+}
+.kitchen [role="alert"] {
+  color: #ff9a88;
+}
+.kitchen select {
+  border: 1px solid var(--edge);
+}
+.k-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+  margin-bottom: 20px;
+}
+.k-grid label {
+  margin-bottom: 0;
+}
+.k-grid input {
+  padding-inline: 10px;
+}
+.kitchen .primary,
+.kitchen .k-outline {
+  min-height: 50px;
+  border-radius: 16px;
+}
+.kitchen .k-outline {
+  width: 100%;
+  background: transparent;
+  border: 1px solid #727676;
+  margin: 12px 0;
+}
+.k-row {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: 10px;
+  margin: 12px 0;
+}
+.k-row span:nth-child(2) {
+  flex: 1;
+}
+.k-row small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.k-row i,
+.k-row button {
+  font-size: 24px;
+  font-style: normal;
+  color: var(--lime);
+}
+.k-detail > .thumb {
+  width: 100%;
+  aspect-ratio: 1.6;
+  border-radius: 22px;
+  background-size: 300% auto;
+}
+.k-detail > .thumb:not([style]) {
+  width: 70px;
+  aspect-ratio: 1;
+  margin: auto;
+}
+.k-detail details {
+  text-align: left;
+}
+.k-detail summary {
+  padding: 12px 0;
+}
+.k-detail strong,
+.k-summary strong {
+  display: block;
+  font-size: 32px;
+  color: var(--lime);
+  line-height: 1.2;
+}
+.k-step {
+  display: flex;
+  max-width: 215px;
+  margin: 18px auto;
+  align-items: center;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+}
+.k-step button {
+  font-size: 24px;
+  padding: 4px 16px;
+  color: var(--lime);
+}
+.k-step input {
+  text-align: center;
+  font-size: 18px;
+  border: none;
+  font-weight: 650;
+}
+.k-macros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  margin: 18px auto;
+  line-height: 1.4;
+}
+.k-macros div + div {
+  border-left: 1px solid #414342;
+}
+.k-macros small {
+  display: block;
+  font-size: clamp(11px, 3.3vw, 14px);
+}
+.k-summary {
+  margin: 15px 0;
+  border-radius: 20px;
+  background: #101f19;
+  padding: 14px 4px;
+}
+.k-summary strong {
+  margin-top: 5px;
+}
+.kitchen .k-summary + p {
+  margin: 12px 0;
+}
+.kitchen button[aria-expanded] {
+  background: transparent;
+}

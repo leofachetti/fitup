@@ -1,3 +1,5 @@
+import { Title, Macros } from "./Recipes";
+import { Thumb } from "./Diary";
 import { ResolveItem } from "./ResolveItem";
 import { fields } from "./domain";
 import { Wave } from "./Home";
@@ -12,7 +14,6 @@ import {
   latest,
   recipeKey,
   parse,
-  portion,
   totals,
   validName,
   labelFoods,
@@ -43,6 +44,7 @@ const EngineClass = speech.SpeechRecognition ?? speech.webkitSpeechRecognition;
 const fmt = (v: number) =>
   v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 export function Voice({
+  initialRecipe,
   keyboard,
   busy,
   online,
@@ -64,12 +66,16 @@ export function Voice({
   saveRecipe: (r: Recipe) => void;
   saveMeal: (name: string, parts: Part[]) => void;
   close: () => void;
+  initialRecipe?: Recipe;
   record: boolean;
   correction?: boolean;
 }) {
-  const [recipe, setRecipe] = useState(!record),
-    [name, setName] = useState(""),
-    [count, setCount] = useState("1"),
+  const recipe = !record;
+  const [saved, keep] = useState<Part[]>(initialRecipe?.parts ?? []);
+  const [name, setName] = useState(initialRecipe?.name ?? ""),
+    [count, setCount] = useState(
+      String(initialRecipe?.portions ?? 1).replace(".", ","),
+    ),
     [text, setText] = useState(""),
     [message, say] = useState(""),
     [listening, hear] = useState(false);
@@ -150,7 +156,10 @@ export function Voice({
     };
   }, []);
   const repeating = record && !recipe && !correction && repeatCommand(text);
-  const local = parse(text, recipes, labels);
+  const local =
+    recipe && !text.trim()
+      ? { parts: [], queries: [], unknown: [], precise: false }
+      : parse(text, recipes, labels);
   const needsAI =
     online &&
     record &&
@@ -216,6 +225,12 @@ export function Voice({
       .replace("quantidade estimada pela IA", "quantidade ajustada");
     return { ...part, amount, values, source };
   });
+  const allParts = [...saved, ...parts];
+  const yieldCount = Number(count.replace(",", "."));
+  const yieldOk =
+    /^\d+([.,]\d{1,2})?$/.test(count) &&
+    yieldCount >= 0.01 &&
+    yieldCount <= 9999;
   const mealName = parts
     .map((p) => p.name)
     .join(" + ")
@@ -223,16 +238,17 @@ export function Voice({
 
   const personal = labelFoods(labels);
   const allowed =
+    !repeatCommand(name) &&
     validName(name) &&
     !personal.some((f) => recipeKey(f.name) === recipeKey(name));
-  const total = totals(parts);
+  const total = totals(allParts);
   const existing = latest(recipes).find(
     (r) => recipeKey(r.name) === recipeKey(name),
   );
   const ready =
     !listening &&
-    parts.length > 0 &&
-    parts.length <= 60 &&
+    allParts.length > 0 &&
+    allParts.length <= 60 &&
     !incomplete &&
     !invalid &&
     Object.values(total).every((v) => v <= 99999);
@@ -305,97 +321,87 @@ export function Voice({
   }
   return (
     <div className={record ? "speak review" : undefined}>
-      <div className="flex items-center justify-between">
-        <h2>
-          {recipe
-            ? "Receitas"
-            : correction
+      {record ? (
+        <div className="flex items-center justify-between">
+          <h2>
+            {correction
               ? "Corrigir refeição"
               : keyboard
                 ? "Digitar consumo"
                 : "Registrar por voz"}
-        </h2>
-        <button onClick={close}>Voltar</button>
-      </div>
-      {recipe &&
-        latest(recipes).map((r) => (
-          <div key={r.id} className="my-3 rounded-xl bg-white p-3">
-            <b className="wrap-anywhere">{r.name}</b> ·{" "}
-            {fmt(portion(r, 1).values.kcal)} kcal por porção
-            <details>
-              <summary>Ingredientes</summary>
-              <Breakdown parts={r.parts} />
-            </details>
-            <button
-              className="mt-2"
-              onClick={() => {
-                stop();
-                resetItems();
-                setRecipe(false);
-                setText(r.name);
-              }}
-            >
-              Usar receita
-            </button>
-            <button
-              className="mt-2 ml-2"
-              onClick={() => {
-                stop();
-                resetItems();
-                setName(r.name);
-                setCount(String(r.portions));
-                setText(
-                  r.parts
-                    .map((p) => [p.amount, p.unit, "de", p.name].join(" "))
-                    .join(" mais "),
-                );
-              }}
-            >
-              Editar
-            </button>
-          </div>
-        ))}
-      {recipe && (
-        <>
-          <h2 className="mt-4">
-            {existing ? "Editar receita" : "Nova receita"}
           </h2>
+          <button onClick={close}>Voltar</button>
+        </div>
+      ) : (
+        <>
+          <Title>{initialRecipe ? "Editar receita" : "Nova receita"}</Title>
           <label>
             Nome da receita
             <input
+              placeholder="Ex. Mingau de aveia"
+              readOnly={!!initialRecipe}
               maxLength={60}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
           </label>
           {name && !allowed && (
-            <p>Use um nome curto e distinto dos alimentos, como “Meu café”.</p>
+            <p role="alert">
+              Use um nome único, como “Meu café”. Evite juntar itens com “e”,
+              “mais” ou “com”.
+            </p>
           )}
           <label>
             Rendimento em porções
             <input
-              type="number"
-              min="0.01"
-              max="9999"
-              step="0.01"
               inputMode="decimal"
               value={count}
               onChange={(e) => setCount(e.target.value)}
             />
           </label>
+          {!yieldOk && (
+            <p role="alert">
+              Informe de 0,01 a 9.999 porções, com até duas casas decimais.
+            </p>
+          )}
+          {saved.map((p, i) => (
+            <div key={i} className="k-row">
+              <Thumb name={p.name} />
+              <span>
+                {p.name}
+                <small>
+                  {fmt(p.amount)} {p.unit} · {fmt(p.values.kcal)} kcal
+                </small>
+              </span>
+              <button
+                aria-label={"Remover " + p.name}
+                onClick={() => keep(saved.filter((_, j) => i !== j))}
+              >
+                ×
+              </button>
+            </div>
+          ))}
         </>
       )}
       {record && !correction && (
         <p className="mt-2 text-sm">Confira os itens antes de registrar.</p>
       )}
       <label>
-        {recipe ? "Ingredientes" : "O que você consumiu?"}
+        {recipe
+          ? saved.length
+            ? "Adicionar ingredientes"
+            : "Ingredientes"
+          : "O que você consumiu?"}
         <textarea
           className="w-full bg-white rounded-xl border border-green-900/30 p-3"
           autoFocus={keyboard}
-          rows={3}
+          rows={recipe ? 2 : 3}
           readOnly={listening}
-          placeholder="100 g de frango mais 200 g de arroz integral"
+          placeholder={
+            recipe
+              ? "Ex. 30 g de aveia e uma banana"
+              : "100 g de frango mais 200 g de arroz integral"
+          }
           value={text}
           onChange={(e) => {
             resetItems();
@@ -494,9 +500,25 @@ export function Voice({
                 }}
               />
             ))}
-          {parts.length > 0 && (
+          {allParts.length > 0 && (
             <>
-              <Breakdown parts={parts} />
+              {parts.length > 0 && <Breakdown parts={parts} />}
+              {recipe && parts.length > 0 && (
+                <button
+                  className="k-outline"
+                  disabled={!ready}
+                  onClick={() => {
+                    keep(allParts);
+                    resetItems();
+                    setText("");
+                    heard(false);
+                    allow(false);
+                    say("");
+                  }}
+                >
+                  + Adicionar à lista
+                </button>
+              )}
               {!recipe && (
                 <details className="mb-3">
                   <summary className="cursor-pointer py-2 underline">
@@ -534,19 +556,33 @@ export function Voice({
                   registrado.
                 </p>
               )}
-              <div className="bg-green-900 text-white rounded-2xl p-4 mb-3">
-                <strong className="text-2xl">{fmt(total.kcal)} kcal</strong>
-                <p className="text-sm">
-                  Proteínas {fmt(total.proteina)} g · Carboidratos{" "}
-                  {fmt(total.carbo)} g · Gorduras {fmt(total.gordura)} g
-                </p>
-                {recipe && Number(count) > 0 && (
-                  <p>{fmt(total.kcal / Number(count))} kcal por porção</p>
-                )}
-              </div>
+              {recipe && yieldOk && !incomplete ? (
+                <div className="k-summary">
+                  <small>Por porção</small>
+                  <strong>{fmt(total.kcal / yieldCount)} kcal</strong>
+                  <Macros
+                    values={{
+                      kcal: total.kcal / yieldCount,
+                      proteina: total.proteina / yieldCount,
+                      carbo: total.carbo / yieldCount,
+                      gordura: total.gordura / yieldCount,
+                    }}
+                  />
+                  <small>Receita completa · {fmt(total.kcal)} kcal</small>
+                </div>
+              ) : (
+                <div className="bg-green-900 text-white rounded-2xl p-4 mb-3">
+                  <strong className="text-2xl">{fmt(total.kcal)} kcal</strong>
+                  <p className="text-sm">
+                    Proteínas {fmt(total.proteina)} g · Carboidratos{" "}
+                    {fmt(total.carbo)} g · Gorduras {fmt(total.gordura)} g
+                  </p>
+                </div>
+              )}
             </>
           )}
-          {parts.some((p) => p.source.includes("IA")) && (
+          {allParts.length > 60 && <p role="alert">Use até 60 itens.</p>}
+          {allParts.some((p) => p.source.includes("IA")) && (
             <p className="my-3">
               Estimativa da IA · valores aproximados. Confira antes de
               registrar.
@@ -555,18 +591,14 @@ export function Voice({
           {existing && <p>Uma nova versão manterá os registros anteriores.</p>}
           <button
             className="primary disabled:opacity-50"
-            disabled={
-              !ready ||
-              (recipe &&
-                (!allowed || !(Number(count) >= 0.01 && Number(count) <= 9999)))
-            }
+            disabled={!ready || (recipe && (!allowed || !yieldOk))}
             onClick={() => {
               if (recipe)
                 saveRecipe({
                   id: crypto.randomUUID(),
                   name: name.trim(),
-                  parts,
-                  portions: Number(count),
+                  parts: allParts,
+                  portions: yieldCount,
                 });
               else
                 saveMeal(

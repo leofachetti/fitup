@@ -309,12 +309,12 @@ test("ditado, trecho desconhecido, desfazer e receita", async ({ page }) => {
   await page.getByText("Desfazer").click();
   await expect(page.getByText("Nenhum registro neste dia.")).toBeVisible();
   await page.getByText("Receitas", { exact: true }).click();
+  await page.getByText("Nova receita").click();
   await page.getByLabel("Nome da receita").fill("Meu café");
   await page.getByLabel("Rendimento").fill("2");
   await input.fill("dois ovos");
   await page.getByText("Salvar receita").click();
-  await page.getByText("Receitas", { exact: true }).click();
-  await page.getByText("Usar receita").click();
+  await page.getByRole("button", { name: /Meu café/ }).click();
   await page.getByText("Registrar consumo").click();
   await expect(
     page.getByRole("button", { name: /Meu café.*77,5 kcal/ }),
@@ -668,4 +668,72 @@ test("seis avatares e critério do peso em tela estreita", async ({ page }) => {
       index++;
     }
   }
+});
+
+test("receita mantém o rótulo original, permite meia porção e volta ao diário", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/");
+  const click = (s: string) => page.getByText(s, { exact: true }).click();
+  await click("Testar sem salvar");
+  await page.getByLabel("Abrir diário").click();
+  await click("Alimentos e rótulos");
+  await page.getByText("Novo rótulo").click();
+  await page.getByLabel("Nome do produto").fill("Bebida");
+  await page.getByLabel("Marca (opcional)").fill("Teste");
+  await page.getByLabel("Unidade do rótulo").selectOption("ml");
+  for (const [name, value] of [
+    ["Calorias (kcal)", "80"],
+    ["Proteínas (g)", "4"],
+    ["Carboidratos (g)", "16"],
+    ["Gorduras (g)", "0"],
+  ])
+    await page.getByLabel(name, { exact: true }).fill(value);
+  await click("Salvar rótulo");
+  await expect(page.getByText("Bebida Teste")).toBeVisible();
+  await page.goBack();
+  await click("Receitas");
+  await page.getByText("Nova receita").click();
+  await page.getByLabel("Nome da receita").fill("Meu café");
+  await page.locator("textarea").fill("200 ml de bebida teste");
+  await page.getByText("Adicionar à lista").click();
+  await page.locator("textarea").fill("um alimento desconhecido");
+  await expect(page.getByText("Salvar receita")).toBeDisabled();
+  await page.locator("textarea").fill("");
+  await click("Salvar receita");
+  await page.getByLabel("Buscar receita").fill("cafe");
+  await page.getByText("Meu café").click();
+  await page.getByLabel("Diminuir porções").click();
+  await expect(page.getByText("80 kcal", { exact: true })).toBeVisible();
+  await page.getByText("Registrar consumo").click();
+  await click("Alimentos e rótulos");
+  await page.getByText("Bebida Teste").click();
+  await click("Editar rótulo");
+  await page.getByLabel("Calorias (kcal)").fill("100");
+  await click("Salvar alteração");
+  await expect(page.getByText("100 kcal por 100 ml")).toBeVisible();
+  await page.goBack();
+  await click("Receitas");
+  await page.getByText("Meu café").click();
+  await click("Editar receita");
+  await page.getByLabel("Rendimento").fill("2,5");
+  await expect(page.getByText("64 kcal", { exact: true })).toBeVisible();
+  await click("Salvar nova versão");
+  await expect(page.getByText("64 kcal por porção")).toBeVisible();
+  await page.getByText("Meu café").click();
+  await click("Editar receita");
+  await page.getByLabel("Remover Bebida Teste").click();
+  await expect(page.getByText("Salvar nova versão")).toBeDisabled();
+  await page.goBack();
+  await expect(page.getByText("Editar receita")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await page.goBack();
+  await expect(page.getByLabel("Buscar receita")).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole("button", { name: /Meu café.*80 kcal/ }),
+  ).toBeVisible();
 });

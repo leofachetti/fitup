@@ -1,3 +1,5 @@
+import { Title, Macros } from "./Recipes";
+import { Thumb } from "./Diary";
 import { loadTable } from "./Lookup";
 import { brazilian, type Row } from "./search";
 import { useEffect } from "react";
@@ -31,30 +33,22 @@ function decimal(s: string) {
 function display(v?: number) {
   return v == null ? "" : String(v).replace(".", ",");
 }
-function Heading({ title, close }: { title: string; close: () => void }) {
-  return (
-    <div className="flex items-center justify-between gap-1 mb-3">
-      <h2>{title}</h2>
-      <button type="button" onClick={close}>
-        Voltar
-      </button>
-    </div>
-  );
-}
 export function LabelForm({
   initial,
   labels,
   recipes,
-  close,
+
   save,
 }: {
   initial?: Label;
   labels: Label[];
   recipes: Recipe[];
-  close: () => void;
+
   save: (l: Omit<Label, "id">) => void;
 }) {
-  const [name, set] = useState(initial?.name ?? "");
+  const [product, set] = useState(initial?.name ?? "");
+  const [brand, setBrand] = useState("");
+  const name = [product.trim(), brand.trim()].filter(Boolean).join(" ");
   const [error, warn] = useState("");
   const duplicate = [...recipes, ...labels].some(
     (l) => recipeKey(l.name) === recipeKey(name),
@@ -68,7 +62,9 @@ export function LabelForm({
         const amount = number("amount");
         if (
           !initial &&
-          (!validName(name) ||
+          (!product.trim() ||
+            name.length > 60 ||
+            !validName(name) ||
             duplicate ||
             repeatCommand(name) ||
             /[\r\n]/.test(name) ||
@@ -95,24 +91,33 @@ export function LabelForm({
         });
       }}
     >
-      <Heading
-        title={initial ? "Editar rótulo" : "Novo rótulo"}
-        close={close}
-      />
+      <Title box>{initial ? "Editar rótulo" : "Novo produto"}</Title>
       <label>
         Nome do produto
         <input
           required
           readOnly={!!initial}
           maxLength={60}
-          value={name}
+          value={product}
           onChange={(e) => set(e.target.value)}
           placeholder="Ex. Whey baunilha"
         />
       </label>
-      <div className="rounded-2xl bg-white p-4 my-4 shadow-sm">
-        <strong>Valores do rótulo por</strong>
-        <div className="flex gap-2 mt-2">
+      {!initial && (
+        <label>
+          Marca (opcional)
+          <input
+            maxLength={40}
+            value={brand}
+            placeholder="Ex. Marca do produto"
+            onChange={(e) => setBrand(e.target.value)}
+          />
+        </label>
+      )}
+      {brand.trim() && <p className="k-caption">Para ditar, diga “{name}”.</p>}
+      <div className="k-grid">
+        <label>
+          Porção
           <input
             aria-label="Quantidade do rótulo"
             name="amount"
@@ -120,22 +125,25 @@ export function LabelForm({
             required
             defaultValue={display(initial?.amount ?? 100)}
           />
+        </label>
+        <label>
+          Unidade
           <select
             name="unit"
             aria-label="Unidade do rótulo"
-            className="bg-green-100 px-4 rounded-xl"
+            className="w-full px-4 rounded-xl"
             defaultValue={initial?.unit ?? "g"}
           >
             <option>g</option>
             <option>ml</option>
           </select>
-        </div>
+        </label>
         {fields.map((k, i) => (
-          <label key={k} className="flex justify-between items-center gap-2">
+          <label key={k}>
             {names[i]}
             <input
               required
-              className="w-24 shrink-0 text-right"
+              placeholder={["Ex. 120", "Ex. 8", "Ex. 15", "Ex. 3"][i]}
               name={k}
               inputMode="decimal"
               defaultValue={display(initial?.[k])}
@@ -196,12 +204,7 @@ function Quantity({
       {ok ? (
         <div aria-live="polite" className="my-3 rounded-2xl p-3 bg-green-50">
           <strong className="text-xl">{fmt(part.values.kcal)} kcal</strong>
-          {fields.slice(1).map((k, i) => (
-            <div className="flex justify-between text-sm" key={k}>
-              <span>{names[i + 1]}</span>
-              <b>{fmt(part.values[k])}</b>
-            </div>
-          ))}
+          <Macros values={part.values} />{" "}
         </div>
       ) : (
         <p role="alert">Confira a quantidade. Use até duas casas decimais.</p>
@@ -217,13 +220,11 @@ export function Catalog({
   register,
   edit,
   date,
-  close,
 }: {
   labels: Label[];
   register: (part: Part) => void;
   edit: (label?: Label) => void;
   date: string;
-  close: () => void;
 }) {
   const [query, search] = useState("");
   const [selected, pick] = useState("");
@@ -235,9 +236,11 @@ export function Catalog({
   const matches = (f: Food) =>
     [f.name, ...f.aliases].some((n) => normalize(n).includes(normalize(query)));
   const own = labelFoods(labels).filter(matches);
-  const general = foods
-    .filter(matches)
-    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  const general = !query.trim()
+    ? []
+    : foods
+        .filter(matches)
+        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   function card(f: Food) {
     const active = selected === f.source;
     const product = f.base
@@ -250,7 +253,8 @@ export function Catalog({
           aria-expanded={active}
           onClick={() => pick(active ? "" : f.source)}
         >
-          <span className="wrap-anywhere">
+          <Thumb name={f.name} />
+          <span className="wrap-anywhere flex-1">
             {f.name}
             <span className="block text-sm font-normal">
               {fmt(f.numbers[0])} kcal por {fmt(f.base ?? 100)} {f.unit ?? "g"}
@@ -275,7 +279,7 @@ export function Catalog({
   }
   return (
     <>
-      <Heading title="Alimentos" close={close} />
+      <Title box>Alimentos e rótulos</Title>
       <button className="primary" onClick={() => edit()}>
         + Novo rótulo
       </button>
@@ -290,6 +294,12 @@ export function Catalog({
           pick("");
         }}
       />
+      {!query.trim() && !own.length && (
+        <p className="k-empty">
+          Busque um alimento ou cadastre um rótulo para usar pelo nome no
+          próximo ditado.
+        </p>
+      )}
       {own.length > 0 && (
         <>
           <h3 className="font-bold mb-2">Meus rótulos</h3>
@@ -310,7 +320,7 @@ export function Catalog({
           {general.map(card)}
         </>
       )}
-      {!local.length && !own.length && !general.length && (
+      {query.trim() && !local.length && !own.length && !general.length && (
         <p role="status">
           Nenhum resultado. Você pode cadastrar um novo rótulo.
         </p>

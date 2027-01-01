@@ -1,3 +1,4 @@
+import { Recipes, RecipeDetail } from "./Recipes";
 import { Catalog, LabelForm } from "./Catalog";
 import { useNavigation } from "./navigation";
 import { Report } from "./Report";
@@ -82,6 +83,7 @@ function App({
   const [entries, setEntries] = useState<Entry[]>(initial.entries);
   const [products, setProducts] = useState(initial.labels);
   const [product, chooseProduct] = useState<import("./food").Label>();
+  const [chosenRecipe, chooseRecipe] = useState<import("./food").Recipe>();
   const [recipes, setRecipes] = useState(initial.recipes);
   const [undo, setUndo] = useState<Entry>();
   const {
@@ -183,7 +185,14 @@ function App({
     save: (entry: Entry, time: string) =>
       storeMeal(copyMeal(entry, request, date, time)),
   };
+  const kitchen =
+    mode === "catalog" ||
+    mode === "label" ||
+    mode === "recipes" ||
+    mode === "recipeEdit" ||
+    mode === "recipeDetail";
   const journal =
+    kitchen ||
     screen === "diary" ||
     mode === "calendar" ||
     mode === "timeline" ||
@@ -208,7 +217,9 @@ function App({
         disabled={busy}
         className={
           journal
-            ? "journal min-w-0"
+            ? kitchen
+              ? "journal kitchen min-w-0"
+              : "journal min-w-0"
             : progress && !mode
               ? "evolution min-w-0"
               : "min-w-0"
@@ -242,6 +253,8 @@ function App({
               <button onClick={() => toggle(true)} aria-label="Evolução">
                 <img src={image(avatar)} alt="" />
               </button>
+            ) : kitchen ? (
+              <img alt="" src={image(avatar)} />
             ) : (
               <span />
             )}
@@ -280,6 +293,11 @@ function App({
               <div className="mt-4" />
             </>
           )
+        )}
+        {kitchen && !owner && (
+          <p className="demo-note text-center">
+            Prévia · Dados apagados ao recarregar
+          </p>
         )}
         <div hidden={!progress || !!mode}>
           <Progress
@@ -339,7 +357,7 @@ function App({
           <Catalog
             labels={products}
             date={date}
-            close={close}
+
             edit={(l) => {
               chooseProduct(l);
               open("label");
@@ -360,7 +378,7 @@ function App({
             initial={product}
             labels={products}
             recipes={recipes}
-            close={close}
+
             save={(l) => {
               const next = { ...l, id: request };
               persist(
@@ -374,8 +392,33 @@ function App({
           />
         ) : mode === "repeat" ? (
           <Repeat {...repeat} close={close} />
-        ) : speaking || mode === "recipes" ? (
+        ) : mode === "recipes" ? (
+          <Recipes
+            recipes={recipes}
+            choose={(r) => {
+              chooseRecipe(r);
+              open(r ? "recipeDetail" : "recipeEdit");
+            }}
+          />
+        ) : mode === "recipeDetail" && chosenRecipe ? (
+          <RecipeDetail
+            recipe={chosenRecipe}
+            date={date}
+            edit={() => open("recipeEdit")}
+            register={(part) =>
+              storeMeal({
+                id: request,
+                date,
+                time: nowInProfile().time,
+                name: part.name,
+                parts: [part],
+                values: part.values,
+              })
+            }
+          />
+        ) : speaking || mode === "recipeEdit" ? (
           <Voice
+            initialRecipe={speaking ? undefined : chosenRecipe}
             keyboard={mode === "keyboard"}
             busy={busy}
             online={!!owner}

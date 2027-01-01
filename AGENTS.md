@@ -100,3 +100,10 @@ Manter uma única abertura com a marca FitUp desde o HTML inicial até a primeir
 
 - Preservar os seis avatares estilizados originais. Na miniatura com lápis, escolher personagem e cor separadamente, com prévia. A mesma tela permite configurar maior valor, menor valor ou sem comparação por medida. O peso começa sem comparação.
 - Manter o pódio grafite, conectores verde-limão com pontos, estrelas douradas e diferenças assinadas. Exigir duas avaliações com o mesmo indicador para exibir recorde. Manter a tabela junto ao gráfico, interromper a linha nas lacunas e preservar a avaliação selecionada ao voltar pelo Android.
+
+## 0.12 • Receitas e produtos
+
+- Manter Minhas receitas, busca por nome, detalhe e editor separados, com tema preto e verde-limão. Miniaturas locais são ilustrativas. Ao voltar do editor, retornar ao detalhe de origem ou à lista. Salvar uma edição volta à lista atualizada. Registrar usa a data do diário ou hoje pelo menu.
+- O detalhe inicia em uma porção. Aceitar ajuste de meia em meia porção e edição decimal direta. Exibir energia, macros e data antes de confirmar. No editor, permitir ditar ou digitar vários itens, adicionar em etapas e remover individualmente. Bloquear o salvamento se houver trechos pendentes.
+- Preservar os ingredientes existentes com quantidades, fontes e valores originais ao criar uma nova versão. Nunca reinterpretar ingredientes salvos como texto. Para usar o rótulo atualizado, remover e incluir o ingrediente novamente.
+- Em Alimentos e rótulos priorizar produtos pessoais. Mostrar referências gerais após busca. A marca opcional integra o nome falado e salvo no contrato atual. Manter base em g ou ml e os quatro valores da mesma coluna.

@@ -1,7 +1,13 @@
-# FitUp • 0.11.0
+# FitUp • 0.12.0
 
 [Abrir FitUp](https://leofachetti.github.io/fitup/)
 Entre com e-mail e senha ou escolha Testar sem salvar. A demonstração perde os dados ao recarregar ou sair. Os dados do diário conectado ficam no Supabase. O primeiro acesso fixa o fuso do dispositivo no perfil. Ao trocar de dispositivo, recarregue para atualizar os dados.
+
+## 0.12.0 • Receitas e produtos
+
+No menu ou no diário, abra Receitas → Nova receita. Dê um nome como “Meu café”, informe o rendimento em porções e dite ou digite os ingredientes. Adicionar à lista permite continuar em etapas. Salvar inclui também os ingredientes resolvidos no campo. Para registrar, diga “meia porção de meu café” ou abra a receita e ajuste a quantidade. O botão mostra a data de destino.
+
+Em Alimentos e rótulos → Novo rótulo, a marca opcional passa a fazer parte do nome usado no ditado. Alterar um rótulo preserva receitas e consumos anteriores. Para atualizar um ingrediente, remova-o na edição da receita e inclua-o novamente. As imagens são ilustrativas.
 
 ## 0.11.0 • Evolução corporal
 
