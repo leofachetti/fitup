@@ -6,85 +6,8 @@
     <meta name="theme-color" content="#000000" />
     <title>FitUp</title>
     <style>
-      /* The same screen spans bundle download, auth and the initial diary read. */
-      .launch {
-        display: none;
-      }
-      #root:empty + .launch {
-        position: fixed;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        overflow: auto;
-        isolation: isolate;
-        background:
-          radial-gradient(ellipse at 24% 0%, #206747, transparent 58%),
-          linear-gradient(155deg, #104829, #093a29 62%, #052c21);
-        color: #fffaf2;
-        text-align: center;
-        font-family: system-ui, sans-serif;
-      }
-      .launch-art {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        z-index: -1;
-      }
-      .launch-content {
-        padding: 24px 0 9vh;
-      }
-      .launch img {
-        display: block;
-        margin: auto;
-        width: clamp(68px, 12vh, 100px);
-        height: auto;
-        border-radius: 26%;
-        box-shadow: 0 14px 36px #001d1a52;
-      }
-      .launch strong {
-        display: block;
-        margin: 12px 0 0;
-        font-size: clamp(42px, 7vh, 58px);
-        font-weight: 800;
-        letter-spacing: -0.065em;
-        line-height: 1.1;
-      }
-      .launch-track {
-        display: block;
-        width: 148px;
-        height: 5px;
-        margin: 40px auto 14px;
-        border-radius: 8px;
-        background: #ffffff30;
-        overflow: hidden;
-      }
-      .launch-track::after {
-        content: "";
-        display: block;
-        height: 100%;
-        width: 40%;
-        border-radius: inherit;
-        background: #bbff33;
-        transform: translateX(75%);
-      }
-      .launch-message {
-        color: #e1f2e6;
-        font-size: 15px;
-        font-weight: 500;
-      }
-      @media (prefers-reduced-motion: no-preference) {
-        .launch-track::after {
-          animation: launch-slide 1.2s ease-in-out infinite alternate;
-        }
-      }
-      @keyframes launch-slide {
-        from {
-          transform: translateX(0);
-        }
-        to {
-          transform: translateX(150%);
-        }
+      html:has(#root:empty) {
+        background: #000;
       }
     </style>
     <link rel="icon" type="image/png" href="./fitup-192.png" />
@@ -92,41 +15,6 @@
   </head>
   <body>
     <main id="root"></main>
-    <div class="launch" role="status">
-      <svg
-        class="launch-art"
-        aria-hidden="true"
-        viewBox="0 0 360 800"
-        preserveAspectRatio="none"
-        fill="none"
-      >
-        <path d="M-20 0H380V62Q210 202 -20 201Z" fill="#88e993" opacity=".05" />
-        <path d="M-20 161Q214 171 380 16" stroke="#c6ffac" opacity=".12" />
-        <path
-          d="M-20 740Q252 705 380 517V810H-20Z"
-          fill="#48bd86"
-          opacity=".14"
-        />
-        <path
-          d="M-20 789Q261 743 380 605V810H-20Z"
-          fill="#7fdc82"
-          opacity=".13"
-        />
-        <path d="M-20 761Q256 720 380 554" stroke="#c2ff63" opacity=".32" />
-      </svg>
-      <div class="launch-content">
-        <img
-          src="./fitup-192.png"
-          width="96"
-          height="96"
-          alt=""
-          fetchpriority="high"
-        />
-        <strong>FitUp</strong>
-        <span class="launch-track" aria-hidden="true"></span>
-        <span class="launch-message">Preparando seu diário…</span>
-      </div>
-    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

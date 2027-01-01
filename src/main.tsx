@@ -28,7 +28,7 @@ import "./style.css";
 import "./voice.css";
 import "./diary.css";
 import { Balance, Calendar, Thumb, GoalHistory } from "./Diary";
-import { br } from "./measures";
+import { br, defaults } from "./measures";
 
 const fmt = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 const labels = [
@@ -39,6 +39,9 @@ const labels = [
 ];
 import { Account } from "./Account";
 import {
+  loadSummary,
+  loadDiary,
+  type Summary,
   addGoal,
   civil,
   putMeal,
@@ -46,16 +49,23 @@ import {
   write,
   type Diary,
 } from "./cloud";
-function App({
-  owner,
-  initial,
-  exit,
-}: {
-  owner: string;
-  initial: Diary;
-  exit: () => void;
-}) {
-  const nowInProfile = () => civil(new Date(), initial.zone);
+function App({ owner, exit }: { owner: string; exit: () => void }) {
+  const [initial, hydrate] = useState<Diary>(() => ({
+    zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+    goals: [],
+    targets: {},
+    entries: [],
+    labels: [],
+    recipes: [],
+    assessments: [],
+    pref: defaults,
+  }));
+  const [loaded, markLoaded] = useState(!owner);
+  const [summary, setSummary] = useState<Summary>();
+  const [failed, fail] = useState(false);
+  const [attempt, retry] = useState(0);
+  const nowInProfile = () =>
+    civil(new Date(), loaded ? initial.zone : (summary?.zone ?? initial.zone));
   const [busy, wait] = useState(false),
     [error, warn] = useState("");
   const [request, renew] = useState(() => crypto.randomUUID());
@@ -110,7 +120,68 @@ function App({
     screen === "home" || screen === "menu" || screen === "preferences";
   const speaking = mode === "voice" || mode === "keyboard";
   const date = home ? today : selectedDate;
+  const details = screen !== "home" && screen !== "menu";
+  useEffect(() => {
+    if (loaded || details || summary) return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 20000);
+    let active = true;
+    fail(false);
+    loadSummary(initial.zone, controller.signal)
+      .then((result) => {
+        if (!active) return;
+        setSummary(result);
+        setToday(result.day);
+        setAvatar({
+          ...defaults,
+          avatar: result.avatar ?? defaults.avatar,
+          color: result.color ?? defaults.color,
+        });
+      })
+      .catch(() => {
+        if (active) fail(true);
+      })
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      active = false;
+      controller.abort();
+      clearTimeout(timeout);
+    };
+  }, [loaded, details, initial.zone, summary, attempt]);
+
+  useEffect(() => {
+    if (loaded || !details) return;
+    let active = true;
+    fail(false);
+    const timeout = window.setTimeout(() => {
+      active = false;
+      fail(true);
+    }, 20000);
+    loadDiary(owner)
+      .then((diary) => {
+        if (!active) return;
+        const day = civil(new Date(), diary.zone).day;
+        setToday(day);
+        select(day);
+        hydrate(diary);
+        setGoals(diary.goals);
+        setEntries(diary.entries);
+        setProducts(diary.labels);
+        setRecipes(diary.recipes);
+        setAvatar(diary.pref);
+        markLoaded(true);
+      })
+      .catch(() => {
+        if (active) fail(true);
+      })
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+    };
+  }, [owner, loaded, details, attempt]);
   function leaveHome(to: Parameters<typeof open>[0]) {
+    fail(false);
     select(nowInProfile().day);
     setReceipt(undefined);
     open(to);
@@ -122,11 +193,12 @@ function App({
       const next = nowInProfile().day;
       if (next !== today) {
         setToday(next);
+        setSummary(undefined);
         if (!mode && date === today) select(next);
       }
     }, 15000);
     return () => clearInterval(timer);
-  }, [today, mode, date]);
+  }, [today, mode, date, summary?.zone, initial.zone]);
   const goal = initial.targets[date] ?? effective(goals, date),
     total = sum(entries, date);
   useEffect(() => {
@@ -217,6 +289,22 @@ function App({
     finish();
   }
   const diff = (goal?.kcal ?? 0) - total.kcal;
+  const status = failed ? (
+    <div>
+      <p role="alert">
+        {navigator.onLine ? "Seu diário não abriu" : "Sem conexão"}
+      </p>
+      <button onClick={() => retry(attempt + 1)}>Tentar novamente</button>
+      <button onClick={exit}>Sair</button>
+    </div>
+  ) : null;
+  if (!loaded && details && !speaking)
+    return (
+      <section className="access">
+        <button onClick={close}>Voltar</button>
+        {status ?? <p role="status">Carregando dados…</p>}
+      </section>
+    );
   return (
     <>
       <fieldset
@@ -245,8 +333,17 @@ function App({
             demo={!owner}
             open={leaveHome}
             avatar={image(avatar)}
-            consumed={total.kcal}
-            remaining={goal ? diff : undefined}
+            consumed={loaded ? total.kcal : summary?.consumed}
+            remaining={
+              loaded
+                ? goal
+                  ? diff
+                  : undefined
+                : summary?.goal != null
+                  ? summary.goal - summary.consumed
+                  : undefined
+            }
+            error={status}
             receipt={receipt?.date === today ? receipt : undefined}
             undo={() => receipt && discard(receipt.id)}
           />
@@ -315,16 +412,18 @@ function App({
           </p>
         )}
         <div hidden={!progress || !!mode}>
-          <Progress
-            onAvatar={setAvatar}
-            owner={owner}
-            initial={initial}
-            today={today}
-            persist={persist}
-            view={view}
-            go={go}
-            backOne={close}
-          />
+          {loaded && (
+            <Progress
+              onAvatar={setAvatar}
+              owner={owner}
+              initial={initial}
+              today={today}
+              persist={persist}
+              view={view}
+              go={go}
+              backOne={close}
+            />
+          )}
         </div>
         {home || (progress && !mode) ? null : mode === "calendar" ? (
           <Calendar
@@ -433,6 +532,8 @@ function App({
           />
         ) : speaking || mode === "recipeEdit" ? (
           <Voice
+            pending={!loaded}
+            loadError={status}
             initialRecipe={speaking ? undefined : chosenRecipe}
             keyboard={mode === "keyboard"}
             busy={busy}
@@ -693,8 +794,6 @@ function App({
 }
 createRoot(document.getElementById("root")!).render(
   <Account>
-    {(owner, initial, exit) => (
-      <App key={owner} owner={owner} initial={initial} exit={exit} />
-    )}
+    {(owner, exit) => <App key={owner} owner={owner} exit={exit} />}
   </Account>,
 );

@@ -50,7 +50,8 @@ type Props = {
   avatar: string;
   demo: boolean;
   remaining?: number;
-  consumed: number;
+  consumed?: number;
+  error?: React.ReactNode;
   receipt?: Entry;
   undo: () => void;
 };
@@ -63,6 +64,7 @@ export function Home({
   demo,
   remaining,
   consumed,
+  error,
   receipt,
   undo,
 }: Props) {
@@ -74,13 +76,15 @@ export function Home({
   }, [notice]);
   const saved = receipt && receipt.id === notice?.id;
   const balance =
-    remaining == null
-      ? kcal(consumed) + " consumidas hoje"
-      : remaining < 0
-        ? kcal(-remaining) + " acima da meta"
-        : remaining === 0
-          ? "Meta atingida"
-          : kcal(remaining) + " restantes hoje";
+    consumed == null
+      ? "…"
+      : remaining == null
+        ? kcal(consumed) + " consumidas hoje"
+        : remaining < 0
+          ? kcal(-remaining) + " acima da meta"
+          : remaining === 0
+            ? "Meta atingida"
+            : kcal(remaining) + " restantes hoje";
   return (
     <div className="speak start-screen">
       <header>
@@ -108,13 +112,16 @@ export function Home({
             </>
           )}
         </div>
-        <button
-          className="balance"
-          data-over={(remaining ?? 0) < 0}
-          onClick={() => open("diary")}
-        >
-          {balance} <span aria-hidden="true">›</span>
-        </button>
+        {error ?? (
+          <button
+            aria-live="polite"
+            className="balance"
+            data-over={(remaining ?? 0) < 0}
+            onClick={() => open("diary")}
+          >
+            {balance} <span aria-hidden="true">›</span>
+          </button>
+        )}
         {saved && (
           <button className="undo" onClick={undo}>
             Desfazer

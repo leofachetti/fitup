@@ -53,8 +53,8 @@ Fora do escopo confirmado: fotos de evolução, coroa, animação de troféu, le
 - Lançamento manual, inclusive retroativo. Uma avaliação por dia civil e por conta. Para corrigir uma data existente, editar pelo histórico. Nunca preencher lacunas com outras datas. Preservar a avaliação selecionada ao editar e abrir a mais recente ao carregar.
 - O recorde individual requer duas datas com aquela medida. Comparar com todo o histórico e contar empates. Abdômen começa com menor valor como referência. Peso começa sem comparação. O usuário pode escolher maior, menor ou sem comparação por medida nas configurações do avatar.
 
-## Abertura 0.4.2
-Manter uma única abertura com a marca FitUp desde o HTML inicial até a primeira tela pronta. Enquanto a sessão e o diário carregam, Account retorna null e o seletor #root:empty exibe a abertura. Não inserir conteúdo provisório na raiz, simular percentuais ou atrasar a entrada. Respeitar a preferência de movimento reduzido.
+## Abertura 0.13.1
+Após identificar a sessão, exibir a tela de voz sem splash. Consultar somente o resumo de hoje em segundo plano. Adiar a leitura do diário até o uso de uma função que precise dele. Preservar a fala e o texto durante a leitura.
 
 ## Implementação 0.5
 - Nas sete medidas, permitir abrir o gráfico pelo avatar ou pelo peso no pódio. Preservar intervalos reais de tempo e lacunas. Comparar com a avaliação anterior, recorde, favorita e início da retomada.

@@ -1,6 +1,5 @@
-import { defaults } from "./measures";
 import { useState, useEffect, type ReactNode } from "react";
-import { client, loadDiary, type Diary } from "./cloud";
+import { client } from "./cloud";
 import { Icon, Panel } from "./Preferences";
 const redirect = location.origin + location.pathname;
 type Step = "login" | "signup" | "verify" | "forgot" | "sent" | "reset";
@@ -280,14 +279,11 @@ function Login({
 export function Account({
   children,
 }: {
-  children: (owner: string, diary: Diary, exit: () => void) => ReactNode;
+  children: (owner: string, exit: () => void) => ReactNode;
 }) {
   const [recovery, recover] = useState(false);
   const [owner, change] = useState<string>(),
-    [demo, preview] = useState(false),
-    [data, show] = useState<Diary>(),
-    [failed, fail] = useState(false),
-    [attempt, retry] = useState(0);
+    [demo, preview] = useState(false);
   useEffect(() => {
     let previous: string | undefined;
     const {
@@ -297,8 +293,6 @@ export function Account({
       if (event === "PASSWORD_RECOVERY" && next) recover(true);
       else if (next !== previous) recover(false);
       if (next !== previous) {
-        show(undefined);
-        fail(false);
         preview(false);
         change(next);
         previous = next;
@@ -306,26 +300,6 @@ export function Account({
     });
     return () => subscription.unsubscribe();
   }, []);
-  useEffect(() => {
-    if (!owner || recovery) return;
-    let current = true;
-    const timeout = window.setTimeout(() => {
-      current = false;
-      fail(true);
-    }, 20000);
-    loadDiary(owner)
-      .then((d) => {
-        if (current) show(d);
-      })
-      .catch(() => {
-        if (current) fail(true);
-      })
-      .finally(() => window.clearTimeout(timeout));
-    return () => {
-      window.clearTimeout(timeout);
-      current = false;
-    };
-  }, [owner, attempt, recovery]);
   const exit = async () => {
     if (!owner) {
       preview(false);
@@ -342,45 +316,7 @@ export function Account({
   };
   if (owner === undefined) return null;
   if (!owner)
-    return demo ? (
-      children(
-        "",
-        {
-          zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          goals: [],
-          targets: {},
-          entries: [],
-          recipes: [],
-          labels: [],
-          assessments: [],
-          pref: defaults,
-        },
-        exit,
-      )
-    ) : (
-      <Login demo={() => preview(true)} />
-    );
+    return demo ? children("", exit) : <Login demo={() => preview(true)} />;
   if (recovery) return <Login complete={() => recover(false)} exit={exit} />;
-  if (failed)
-    return (
-      <Panel>
-        <div className="access access-mail">
-          <Icon name="offline" />
-          <h2>{navigator.onLine ? "Seu diário não abriu" : "Sem conexão"}</h2>
-          <p role="alert">Confira sua conexão e tente novamente.</p>
-          <button
-            className="primary"
-            onClick={() => {
-              fail(false);
-              retry(attempt + 1);
-            }}
-          >
-            Tentar novamente
-          </button>
-          <button onClick={exit}>Sair</button>
-        </div>
-      </Panel>
-    );
-  if (!data) return null;
-  return children(owner, data, exit);
+  return children(owner, exit);
 }

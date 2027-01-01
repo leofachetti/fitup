@@ -1,7 +1,11 @@
-# FitUp • 0.13.0
+# FitUp • 0.13.1
 
 [Abrir FitUp](https://leofachetti.github.io/fitup/)
 Entre com e-mail e senha ou escolha Testar sem salvar. A demonstração perde os dados ao recarregar ou sair. Os dados do diário conectado ficam no Supabase. O primeiro acesso fixa o fuso do dispositivo no perfil. Ao trocar de dispositivo, recarregue para atualizar os dados.
+
+## 0.13.1 • Abertura direta
+
+O início consulta apenas home_summary, com o saldo no fuso do perfil e a aparência do avatar. Voz e teclado aceitam entrada durante a leitura do diário. A confirmação espera os dados da conta. Aplicar a migration home_summary antes da publicação. Para reverter, republicar a interface anterior e manter a função de leitura.
 
 ## 0.13.0 • Conta e configurações
 

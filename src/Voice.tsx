@@ -52,12 +52,16 @@ export function Voice({
   labels,
   repeat,
   recipes,
+  pending,
+  loadError,
   saveRecipe,
   saveMeal,
   close,
   record,
   correction,
 }: {
+  pending: boolean;
+  loadError: React.ReactNode;
   keyboard: boolean;
   busy: boolean;
   online: boolean;
@@ -169,6 +173,7 @@ export function Voice({
       ? { parts: [], queries: [], unknown: [], precise: false }
       : parse(text, recipes, labels);
   const needsAI =
+    !pending &&
     online &&
     record &&
     !recipe &&
@@ -196,7 +201,7 @@ export function Voice({
   const search = useMatches(
     ai.suggestion ?? text,
     parsed.queries,
-    !listening && !repeating && !ai.pending,
+    !pending && !listening && !repeating && !ai.pending,
     online && (spoken || lookupOnline || !!ai.suggestion),
   );
   const rows = parsed.parts.map((part, i) => ({ key: "p" + i, part }));
@@ -254,6 +259,7 @@ export function Voice({
     (r) => recipeKey(r.name) === recipeKey(name),
   );
   const ready =
+    !pending &&
     !listening &&
     allParts.length > 0 &&
     allParts.length <= 60 &&
@@ -452,7 +458,9 @@ export function Voice({
         {listening ? "Parar de ouvir" : text ? "Ditar novamente" : "Ditar"}
       </button>
       <p role="status">{message}</p>
-      {repeating ? (
+      {pending ? (
+        (loadError ?? <p role="status">Carregando alimentos…</p>)
+      ) : repeating ? (
         listening ? null : repeat.history.length > 1 &&
           repeat.history[0].entry.date === repeat.history[1].entry.date &&
           repeat.history[0].entry.time === repeat.history[1].entry.time ? (

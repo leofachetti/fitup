@@ -35,6 +35,27 @@ export type Diary = {
   targets: Record<string, Values>;
   entries: Entry[];
 };
+export type Summary = {
+  zone: string;
+  day: string;
+  consumed: number;
+  goal: number | null;
+  avatar: Diary["pref"]["avatar"] | null;
+  color: Diary["pref"]["color"] | null;
+};
+
+export async function loadSummary(
+  zone: string,
+  signal: AbortSignal,
+): Promise<Summary> {
+  const { data } = await client
+    .rpc("home_summary", { device_zone: zone })
+    .abortSignal(signal)
+    .throwOnError();
+  if (!data) throw Error();
+  return data;
+}
+
 export async function loadDiary(owner: string): Promise<Diary> {
   const profile = () =>
     client
