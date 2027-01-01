@@ -1,7 +1,8 @@
 import { Catalog, LabelForm } from "./Catalog";
 import { useNavigation } from "./navigation";
 import { Report } from "./Report";
-import { Progress } from "./Progress";
+import { Home, Menu } from "./Home";
+import { Progress, image } from "./Progress";
 import "./progress.css";
 import { copyMeal, mealHistory } from "./repeat";
 import { Repeat } from "./Repeat";
@@ -22,6 +23,7 @@ import {
   type Values,
 } from "./domain";
 import "./style.css";
+import "./voice.css";
 
 const fmt = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 const labels = [
@@ -72,7 +74,7 @@ function App({
   }
 
   const [today, setToday] = useState(nowInProfile().day);
-  const [date, select] = useState(today);
+  const [selectedDate, select] = useState(today);
   const [goals, setGoals] = useState<Goal[]>(initial.goals);
   const [entries, setEntries] = useState<Entry[]>(initial.entries);
   const [products, setProducts] = useState(initial.labels);
@@ -80,6 +82,8 @@ function App({
   const [recipes, setRecipes] = useState(initial.recipes);
   const [undo, setUndo] = useState<Entry>();
   const {
+    screen,
+    fromHome,
     correcting,
     mode,
     progress,
@@ -90,6 +94,16 @@ function App({
     back,
     finish,
   } = useNavigation();
+  const [avatar, setAvatar] = useState(initial.pref);
+  const [receipt, setReceipt] = useState<Entry>();
+  const home = screen === "home" || screen === "menu";
+  const speaking = mode === "voice" || mode === "keyboard";
+  const date = home ? today : selectedDate;
+  function leaveHome(to: Parameters<typeof open>[0]) {
+    select(nowInProfile().day);
+    setReceipt(undefined);
+    open(to);
+  }
   const [editId, edit] = useState<string>();
   const editing = correcting ? entries.find((e) => e.id === editId) : undefined;
   useEffect(() => {
@@ -121,6 +135,7 @@ function App({
             ? entries.map((e) => (e.id === editing.id ? entry : e))
             : [...entries, entry],
         );
+        if (fromHome) setReceipt(entry);
         setUndo(editing ? undefined : entry);
         finish();
       },
@@ -131,6 +146,7 @@ function App({
       () => removeMeal(owner, id),
       () => {
         setEntries(entries.filter((a) => a.id !== id));
+        setReceipt(undefined);
         setUndo(undefined);
       },
     );
@@ -163,47 +179,72 @@ function App({
   return (
     <>
       <fieldset disabled={busy} className="min-w-0">
-        <header className="flex items-center justify-between">
-          <h1 className="flex items-center gap-2">
-            <img src="./fitup-192.png" alt="" width="38" height="38" />
-            FitUp
-          </h1>
-          <button
-            className="bg-transparent underline text-sm px-2"
-            onClick={exit}
-          >
-            {owner ? "Sair" : "Entrar"}
-          </button>
-          <button disabled={!!mode} onClick={() => open("goal")}>
-            Definir meta
-          </button>
-        </header>
-        {!owner && (
-          <p className="my-4 rounded-xl bg-amber-100 p-3 text-sm">
-            Prévia • Use dados de teste. Ao recarregar, os registros serão
-            apagados.
-          </p>
-        )}
-        <div className="mt-4" />
-        {!mode && (
-          <nav className="grid grid-cols-2 gap-2 mb-4">
-            {["Diário", "Evolução"].map((title, i) => (
-              <button
-                aria-pressed={progress === !!i}
-                className="aria-pressed:bg-green-900 aria-pressed:text-white"
-                key={title}
-                onClick={() => {
-                  warn("");
-                  toggle(!!i);
-                }}
-              >
-                {title}
-              </button>
-            ))}
-          </nav>
+        {screen === "home" ? (
+          <Home
+            demo={!owner}
+            open={leaveHome}
+            avatar={image(avatar)}
+            consumed={total.kcal}
+            remaining={goal ? diff : undefined}
+            receipt={receipt?.date === today ? receipt : undefined}
+            undo={() => receipt && discard(receipt.id)}
+          />
+        ) : screen === "menu" ? (
+          <Menu demo={!owner} open={leaveHome} close={close} exit={exit} />
+        ) : (
+          !speaking && (
+            <>
+              <header className="flex items-center justify-between">
+                <h1>
+                  <button
+                    className="flex items-center gap-2 bg-transparent p-0"
+                    aria-label="FitUp · Início"
+                    onClick={() => back(0)}
+                  >
+                    <img src="./fitup-192.png" alt="" width="38" height="38" />
+                    FitUp
+                  </button>
+                </h1>
+                <button
+                  className="bg-transparent underline text-sm px-2"
+                  onClick={exit}
+                >
+                  {owner ? "Sair" : "Entrar"}
+                </button>
+                <button disabled={!!mode} onClick={() => open("goal")}>
+                  Definir meta
+                </button>
+              </header>
+              {!owner && (
+                <p className="my-4 rounded-xl bg-amber-100 p-3 text-sm">
+                  Prévia • Use dados de teste. Ao recarregar, os registros serão
+                  apagados.
+                </p>
+              )}
+              <div className="mt-4" />
+              {!mode && (
+                <nav className="grid grid-cols-2 gap-2 mb-4">
+                  {["Diário", "Evolução"].map((title, i) => (
+                    <button
+                      aria-pressed={progress === !!i}
+                      className="aria-pressed:bg-green-900 aria-pressed:text-white"
+                      key={title}
+                      onClick={() => {
+                        warn("");
+                        toggle(!!i);
+                      }}
+                    >
+                      {title}
+                    </button>
+                  ))}
+                </nav>
+              )}
+            </>
+          )
         )}
         <div hidden={!progress || !!mode}>
           <Progress
+            onAvatar={setAvatar}
             owner={owner}
             initial={initial}
             today={today}
@@ -213,7 +254,7 @@ function App({
             backOne={close}
           />
         </div>
-        {progress && !mode ? null : mode === "goal" ? (
+        {home || (progress && !mode) ? null : mode === "goal" ? (
           <GoalForm
             today={today}
             current={goals.find((g) => g.values === active)}
@@ -272,13 +313,15 @@ function App({
           />
         ) : mode === "repeat" ? (
           <Repeat {...repeat} close={close} />
-        ) : mode === "voice" || mode === "recipes" ? (
+        ) : speaking || mode === "recipes" ? (
           <Voice
+            keyboard={mode === "keyboard"}
+            busy={busy}
             online={!!owner}
             labels={products}
             repeat={repeat}
             close={close}
-            record={mode === "voice"}
+            record={speaking}
             recipes={recipes}
             correction={!!editing}
             saveRecipe={(r) =>
@@ -516,9 +559,9 @@ function App({
           </>
         )}
       </fieldset>
-      {busy && <p role="status">Salvando…</p>}
+      {busy && !speaking && <p role="status">Salvando…</p>}
       {error && (
-        <p className="bg-amber-100 rounded-xl p-3" role="alert">
+        <p className="bg-amber-100 rounded-xl p-3 save-error" role="alert">
           {error}
         </p>
       )}

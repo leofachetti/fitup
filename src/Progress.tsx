@@ -20,7 +20,7 @@ import {
 import "./progress.css";
 
 const colors = ["preto", "azul", "verde"] as const;
-function image(p: Pref) {
+export function image(p: Pref) {
   return (
     "./atleta-" +
     ((p.avatar === "feminino" ? 3 : 0) + colors.indexOf(p.color)) +
@@ -28,6 +28,7 @@ function image(p: Pref) {
   );
 }
 type Props = {
+  onAvatar: (p: Pref) => void;
   view: View;
   go: (v: View) => void;
   backOne: () => void;
@@ -37,6 +38,7 @@ type Props = {
   persist: (action: Parameters<typeof write>[1], done: () => void) => void;
 };
 export function Progress({
+  onAvatar,
   owner,
   initial,
   today,
@@ -297,6 +299,7 @@ export function Progress({
                     .upsert({ ...draft, user_id: owner }),
                 () => {
                   setPref(draft);
+                  onAvatar(draft);
                   go("show");
                 },
               )

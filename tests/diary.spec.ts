@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 test("meta e correção no celular", async ({ page }) => {
   await page.goto("/");
   await page.getByText("Testar sem salvar").click();
+  await page.getByLabel("Abrir diário").click();
   async function fill(kcal: string) {
     for (const [i, v] of [kcal, "10", "20", "30"].entries())
       await page.getByRole("spinbutton").nth(i).fill(v);
@@ -25,6 +26,7 @@ test("meta e correção no celular", async ({ page }) => {
 test("marca FitUp e ícones de instalação", async ({ page }) => {
   await page.goto("/");
   await page.getByText("Testar sem salvar").click();
+  await page.getByLabel("Abrir diário").click();
   await expect(page).toHaveTitle("FitUp");
   await expect(page.getByRole("heading", { name: "FitUp" })).toBeVisible();
   const href = await page.locator('link[rel="manifest"]').getAttribute("href");
@@ -45,6 +47,7 @@ test("marca FitUp e ícones de instalação", async ({ page }) => {
 test("perfis, edição e reabertura da meta", async ({ page }) => {
   await page.goto("/");
   await page.getByText("Testar sem salvar").click();
+  await page.getByLabel("Abrir diário").click();
   await page.getByText("Definir meta").click();
   await page.getByLabel("Calorias por dia").fill("2300");
   await expect(page.getByText("115 g", { exact: true })).toBeVisible();
@@ -125,6 +128,7 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
   await page.screenshot({ path: "test-results/launch.png" });
   resume();
   await expect(page.locator(".launch")).toBeHidden();
+  await page.getByLabel("Abrir diário").click();
   await page.getByText("Definir meta").click();
   await page.getByLabel("Calorias por dia").fill("2100");
   await page.getByText("Salvar").click();
@@ -148,6 +152,7 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
   await page.getByText("Salvar rótulo").click();
   await expect(page.getByText("Barra da casa")).toBeVisible();
   await page.reload();
+  await page.getByLabel("Abrir diário").click();
   await page.getByText("Alimentos e rótulos").click();
   await expect(page.getByText("Barra da casa")).toBeVisible();
   await page.goBack();
@@ -192,6 +197,7 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
     };
   });
   await page.reload();
+  await page.getByLabel("Abrir diário").click();
   await page.getByText("Registrar por voz").click();
   await page.getByRole("button", { name: /Achocolatado teste/ }).click();
   expect(sent).toEqual([{ name: "achocolatado especial" }]);
@@ -242,6 +248,7 @@ test("ditado, trecho desconhecido, desfazer e receita", async ({ page }) => {
   });
   await page.goto("/");
   await page.getByText("Testar sem salvar").click();
+  await page.getByLabel("Abrir diário").click();
   await page.getByText("Registrar por voz").click();
   await expect(page.getByText("411 kcal", { exact: true })).toBeVisible();
   await expect(page.getByText("Alimentos e medidas disponíveis")).toHaveCount(
@@ -278,6 +285,7 @@ test("avaliações parciais, recordes, edição retroativa e avatar", async ({
 }) => {
   await page.goto("/");
   await page.getByText("Testar sem salvar").click();
+  await page.getByLabel("Abrir diário").click();
   await page.getByText("Evolução").click();
   for (const [day, v] of [
     ["2022-02-10", "32,1"],
@@ -334,6 +342,7 @@ test("abertura antes do JavaScript respeita movimento reduzido", async ({
 test("gráfico, comparação, retomada e resumo por mês", async ({ page }) => {
   await page.goto("/");
   await page.getByText("Testar sem salvar").click();
+  await page.getByLabel("Abrir diário").click();
   await page.getByText("Resumo semanal e mensal").click();
   await page.getByRole("button", { name: "Mês", exact: true }).click();
   await expect(
@@ -374,6 +383,7 @@ test("Voltar do sistema preserva avaliação e percorre uma tela por vez", async
 }) => {
   await page.goto("/");
   await page.getByText("Testar sem salvar").click();
+  await page.getByLabel("Abrir diário").click();
   const home = page.getByRole("button", { name: "Registrar por voz" });
   await expect(home).toBeVisible();
   const base = await page.evaluate(() => history.state.depth);
@@ -435,6 +445,7 @@ test("repetição por voz e por frequência preserva o original", async ({
   });
   await page.goto("/");
   await page.getByText("Testar sem salvar").click();
+  await page.getByLabel("Abrir diário").click();
   const voice = page.getByRole("button", { name: "Registrar por voz" });
   await voice.click();
   await expect(page.getByRole("alert")).toHaveText(
@@ -495,6 +506,7 @@ test("rótulo em ml, registro, edição e ditado sem recalcular a refeição", a
   });
   await page.goto("/");
   await page.getByText("Testar sem salvar").click();
+  await page.getByLabel("Abrir diário").click();
   const catalog = page.getByText("Alimentos e rótulos", { exact: true });
   await catalog.click();
   await page.getByText("Novo rótulo").click();
@@ -559,6 +571,7 @@ test("fala final precisa usa TACO e pergunta sobre preparo ambíguo", async ({
   });
   await page.goto("/");
   await page.getByText("Testar sem salvar").click();
+  await page.getByLabel("Abrir diário").click();
   const button = page.getByRole("button", { name: "Registrar por voz" });
   await button.click();
   await expect(page.getByText(/Feijão, carioca, cozido ·/)).toBeVisible();

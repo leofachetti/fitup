@@ -4,8 +4,8 @@
   "display": "standalone",
   "start_url": "./",
   "scope": "./",
-  "theme_color": "#104829",
-  "background_color": "#fffaf2",
+  "theme_color": "#000000",
+  "background_color": "#000000",
   "icons": [
     {
       "src": "fitup-192.png",

@@ -8,14 +8,15 @@ type Mode =
   | "goal"
   | "modify"
   | "entry"
+  | "keyboard"
   | "voice"
   | "recipes";
-type Screen = "diary" | View | Mode;
+type Screen = "home" | "menu" | "diary" | View | Mode;
 
 // Keep only an opaque session marker and depth in the browser, never diary data.
 export function useNavigation() {
   const [session] = useState(() => crypto.randomUUID());
-  const stack = useRef<Screen[]>(["diary"]);
+  const stack = useRef<Screen[]>(["home"]);
   const [depth, setDepth] = useState(0);
   const moving = useRef(false);
   useLayoutEffect(() => {
@@ -24,7 +25,7 @@ export function useNavigation() {
       moving.current = false;
       const next = e.state?.depth;
       if (e.state?.fitup !== session || !Number.isInteger(next) || next < 0) {
-        stack.current = ["diary"];
+        stack.current = ["home"];
         history.replaceState({ fitup: session, depth: 0 }, "");
         setDepth(0);
         return;
@@ -40,10 +41,25 @@ export function useNavigation() {
     return () => window.removeEventListener("popstate", onPop);
   }, [session]);
 
-  function push(screen: Screen) {
-    if (moving.current || stack.current[depth] === screen) return;
+  const [, refresh] = useState(0);
+  function push(screenName: Screen) {
+    if (moving.current || stack.current[depth] === screenName) return;
+    if (screenName === "diary" && progress && root === 1 && depth > 1) {
+      stack.current[1] = "diary";
+      back(1, true);
+      return;
+    }
+    if (
+      screen === "menu" ||
+      (screenName === "diary" && progress && root === 1)
+    ) {
+      stack.current.splice(depth, Infinity, screenName);
+      refresh((n) => n + 1);
+      window.scrollTo(0, 0);
+      return;
+    }
     history.pushState({ fitup: session, depth: depth + 1 }, "");
-    stack.current.splice(depth + 1, Infinity, screen);
+    stack.current.splice(depth + 1, Infinity, screenName);
     setDepth(depth + 1);
     window.scrollTo(0, 0);
   }
@@ -68,15 +84,19 @@ export function useNavigation() {
     screen === "modify" ||
     screen === "goal" ||
     screen === "entry" ||
+    screen === "keyboard" ||
     screen === "voice" ||
     screen === "recipes"
       ? screen
       : null;
-  const progress = stack.current[1] === "show" && depth > 0;
+  const root = stack.current.indexOf("show");
+  const progress = root > 0 && depth >= root;
   const view = progress
     ? (stack.current[mode ? depth - 1 : depth] as View)
     : "show";
   return {
+    screen,
+    fromHome: depth === 1,
     correcting:
       mode === "modify" ||
       (mode === "voice" && stack.current[depth - 1] === "modify"),
@@ -86,8 +106,14 @@ export function useNavigation() {
     push,
     back,
     tab: (show: boolean) =>
-      show ? (progress ? back(1) : push("show")) : back(0),
-    go: (next: View) => (next === "show" ? back(1, true) : push(next)),
+      show
+        ? progress
+          ? back(root)
+          : push("show")
+        : root === 2
+          ? back(1)
+          : push("diary"),
+    go: (next: View) => (next === "show" ? back(root, true) : push(next)),
     finish: () =>
       back(
         mode === "voice" && stack.current[depth - 1] === "modify"

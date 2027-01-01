@@ -1,7 +1,13 @@
-# FitUp • 0.8.0
+# FitUp • 0.9.0
 
 [Abrir FitUp](https://leofachetti.github.io/fitup/)
 Entre com e-mail e senha ou escolha Testar sem salvar. A demonstração perde os dados ao recarregar ou sair. Os dados do diário conectado ficam no Supabase. O primeiro acesso fixa o fuso do dispositivo no perfil. Ao trocar de dispositivo, recarregue para atualizar os dados.
+
+## 0.9 • Início por voz
+
+Toque no microfone para registrar o consumo de hoje. O teclado abre a edição sem iniciar a escuta. Em caso de dúvida, confira o preparo, a quantidade e a fonte. Após salvar, há seis segundos de confirmação na tela inicial e a opção Desfazer também no diário até outro lançamento ou recarga. O livro ou o saldo abre o diário. Use o menu para metas, receitas e rótulos. O avatar abre a evolução. Toque na marca FitUp no diário para voltar ao início.
+
+A nova aparência cobre início, menu e registro por voz. As telas secundárias continuam com a aparência anterior. Sem alterações no banco ou no serviço de interpretação.
 
 ## Configuração e recuperação
 

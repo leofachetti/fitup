@@ -1,0 +1,239 @@
+body:has(.speak) {
+  background: #000;
+  color-scheme: dark;
+}
+main:has(.speak) {
+  padding: 0;
+}
+.speak {
+  --lime: #c1fc15;
+  color: #fafafa;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) 20px
+    max(30px, env(safe-area-inset-bottom));
+  background: radial-gradient(
+    ellipse 95% 56% at 50% 108%,
+    #003424,
+    #00150e 55%,
+    transparent
+  );
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+.speak button {
+  background: transparent;
+  font-weight: 500;
+}
+.speak :focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+.speak header {
+  display: grid;
+  grid-template-columns: 48px auto 48px;
+  align-items: center;
+}
+.speak header button,
+.speak footer button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.speak header button {
+  font-size: 32px;
+}
+.speak h1 {
+  font-size: 24px;
+}
+.speak header img {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 0;
+  background: #e5f6be;
+}
+.speak small {
+  color: #ccc;
+  font-size: 12px;
+}
+.speak section {
+  margin: auto 0;
+  padding: 32px 0;
+}
+.speak h2 {
+  font-size: clamp(23px, 7vw, 31px);
+  font-weight: 450;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.sound {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.sound i {
+  width: 7px;
+  border-radius: 6px;
+  background: var(--lime);
+}
+.sound i:nth-child(n + 5) {
+  background: #91ec7a;
+}
+.speak .balance {
+  color: #bcbec0;
+  font-weight: 400;
+  margin-top: 6px;
+}
+.balance span {
+  margin-left: 5px;
+}
+.speak .balance[data-over="true"] {
+  color: #ff907d;
+}
+.speak footer {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr 1fr;
+  align-items: center;
+  padding-bottom: 2dvh;
+  color: #c4d0c9;
+}
+.speak .talk {
+  display: grid;
+  justify-items: center;
+  gap: 23px;
+  font-size: 15px;
+  color: white;
+  padding: 0;
+  align-self: center;
+}
+.talk span {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--lime);
+  color: black;
+  outline: 1px solid #c1fc1577;
+  outline-offset: 8px;
+  box-shadow: 0 0 44px #9eff0045;
+}
+.talk:active span {
+  transform: scale(0.96);
+}
+.talk i {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background: black;
+}
+.speak section p {
+  margin: 18px auto;
+  max-width: 32ch;
+  font-size: 19px;
+}
+.start-screen strong {
+  display: block;
+  color: var(--lime);
+  font-size: 25px;
+}
+.start-screen .undo {
+  display: block;
+  margin: 8px auto;
+  border: 1px solid #707570;
+  border-radius: 30px;
+  padding-inline: 24px;
+}
+.capture h1 {
+  font-size: 19px;
+}
+.capture .sound {
+  transform: scale(1.6);
+  margin-bottom: 32px;
+}
+.capture .talk {
+  margin-bottom: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .capture .sound i {
+    animation: listening 0.6s ease-in-out infinite alternate;
+  }
+  @keyframes listening {
+    to {
+      transform: scaleY(0.32);
+    }
+  }
+}
+.drawer > button {
+  text-align: left;
+  padding: 16px 10px;
+  border-bottom: 1px solid #ffffff21;
+  border-radius: 0;
+}
+.drawer > button span {
+  float: right;
+  color: var(--lime);
+}
+.drawer header {
+  margin-bottom: 32px;
+}
+.drawer p {
+  color: #bbb;
+  text-align: left;
+  font-size: 13px;
+  margin: auto 10px 0;
+  padding-top: 36px;
+}
+.review {
+  display: block;
+  text-align: left;
+}
+.review h2 {
+  font-size: 22px;
+  font-weight: 650;
+}
+.review button,
+.review .bg-white,
+.review input,
+.review textarea,
+.review .bg-green-50,
+.review .bg-green-900 {
+  background: #191d1b;
+  color: white;
+  border: 1px solid #464946;
+}
+.review .primary {
+  background: var(--lime);
+  color: black;
+  font-weight: 700;
+}
+.review .bg-amber-100 {
+  background: #382a12;
+  color: #ffe0aa;
+}
+.review p,
+.review li {
+  color: #d8dfda;
+}
+.review [role="status"]:not(:empty) {
+  margin-block: 10px;
+}
+.save-error {
+  position: sticky;
+  bottom: 8px;
+  color: #382a12;
+}
+.review .bg-green-100,
+.review .bg-blue-100 {
+  background: #24312c;
+}
+.review .bg-blue-100 {
+  background: #18283c;
+}
+.review section {
+  padding: 16px;
+}

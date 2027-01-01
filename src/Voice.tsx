@@ -1,3 +1,4 @@
+import { Wave } from "./Home";
 import { useInterpreter } from "./interpret";
 import { useMatches, Results } from "./Lookup";
 import { resolved, exact } from "./search";
@@ -21,6 +22,7 @@ type Recognition = {
   interimResults: boolean;
   start(): void;
   abort(): void;
+  stop?(): void;
   onresult: (event: {
     results: ArrayLike<{
       0: { transcript: string; confidence?: number };
@@ -39,6 +41,8 @@ const EngineClass = speech.SpeechRecognition ?? speech.webkitSpeechRecognition;
 const fmt = (v: number) =>
   v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 export function Voice({
+  keyboard,
+  busy,
   online,
   labels,
   repeat,
@@ -49,6 +53,8 @@ export function Voice({
   record,
   correction,
 }: {
+  keyboard: boolean;
+  busy: boolean;
   online: boolean;
   labels: import("./food").Label[];
   repeat: RepeatProps;
@@ -77,6 +83,7 @@ export function Voice({
     hear(false);
   }
   function start() {
+    setText("");
     ai.reset();
     heard(false);
     trust(false);
@@ -126,7 +133,7 @@ export function Voice({
     }
   }
   useEffect(() => {
-    if (record) start();
+    if (record && !keyboard) start();
     return () => {
       const old = ref.current;
       ref.current = null;
@@ -198,15 +205,59 @@ export function Voice({
       saveMeal(mealName, parts);
     }
   }, [ready, spoken, confident]);
+  if (
+    record &&
+    (listening || busy || (spoken && (ai.pending || search.pending)))
+  ) {
+    return (
+      <div className="speak capture">
+        <header>
+          <button aria-label="Voltar" onClick={close}>
+            ‹
+          </button>
+          <h1>Registrar consumo</h1>
+        </header>
+        <section role="status">
+          <Wave />
+          <h2>
+            {listening
+              ? "Ouvindo…"
+              : busy
+                ? "Salvando…"
+                : "Identificando os alimentos…"}
+          </h2>
+          <p className="wrap-anywhere">{text}</p>
+        </section>
+        {listening && (
+          <button
+            className="talk"
+            aria-label="Parar de ouvir"
+            onClick={() => {
+              const mic = ref.current;
+              if (mic?.stop) mic.stop();
+              else stop();
+            }}
+          >
+            <span>
+              <i />
+            </span>
+          </button>
+        )}
+        {!busy && <button onClick={close}>Cancelar</button>}
+      </div>
+    );
+  }
   return (
-    <>
+    <div className={record ? "speak review" : undefined}>
       <div className="flex items-center justify-between">
         <h2>
           {recipe
             ? "Receitas"
             : correction
               ? "Corrigir refeição"
-              : "Registrar por voz"}
+              : keyboard
+                ? "Digitar consumo"
+                : "Registrar por voz"}
         </h2>
         <button onClick={close}>Voltar</button>
       </div>
@@ -277,14 +328,13 @@ export function Voice({
         </>
       )}
       {record && !correction && (
-        <p className="mt-2 text-sm">
-          O registro pode ser automático. Para desfazer, volte ao diário.
-        </p>
+        <p className="mt-2 text-sm">Confira os itens antes de registrar.</p>
       )}
       <label>
         {recipe ? "Ingredientes" : "O que você consumiu?"}
         <textarea
           className="w-full bg-white rounded-xl border border-green-900/30 p-3"
+          autoFocus={keyboard}
           rows={3}
           readOnly={listening}
           placeholder="100 g de frango mais 200 g de arroz integral"
@@ -430,6 +480,6 @@ export function Voice({
           </button>
         </>
       )}
-    </>
+    </div>
   );
 }
