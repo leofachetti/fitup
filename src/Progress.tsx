@@ -70,8 +70,13 @@ export function Progress({
     go("edit");
   }
   const back = (
-    <button type="button" onClick={backOne}>
-      Voltar
+    <button
+      type="button"
+      className="back-arrow"
+      aria-label="Voltar"
+      onClick={backOne}
+    >
+      ‹
     </button>
   );
   function save(form: HTMLFormElement) {
@@ -153,7 +158,10 @@ export function Progress({
           save(e.currentTarget);
         }}
       >
-        <h2>{editing ? "Editar avaliação" : "Nova avaliação"}</h2>
+        <div className="proTitle">
+          {back}
+          <h2>{editing ? "Editar avaliação" : "Nova avaliação"}</h2>
+        </div>
         <label>
           Data da avaliação
           <input
@@ -167,7 +175,7 @@ export function Progress({
         <p className="mt-3 text-sm">
           Meça o abdômen na altura do umbigo. Deixe em branco o que não mediu.
         </p>
-        <div className="grid grid-cols-2 gap-x-3">
+        <div className="measurement-fields">
           {(
             [
               "weight",
@@ -203,7 +211,6 @@ export function Progress({
         </label>
         {error && <p role="alert">{error}</p>}
         <div className="flex gap-2 my-3">
-          {back}
           <button className="primary">Salvar avaliação</button>
         </div>
         {editing && (
@@ -246,28 +253,38 @@ export function Progress({
   if (view === "settings")
     return (
       <>
-        <h2>Seu avatar</h2>
-        <div className="grid grid-cols-3 gap-2 my-3">
-          {(["masculino", "feminino"] as const).flatMap((avatar) =>
-            colors.map((color) => (
-              <button
-                key={avatar + color}
-                aria-label={avatar + " " + color}
-                aria-pressed={draft.avatar === avatar && draft.color === color}
-                className="aria-pressed:ring-3 aria-pressed:ring-green-700"
-                onClick={() => change({ ...draft, avatar, color })}
-              >
-                <img
-                  className="h-32 mx-auto"
-                  alt=""
-                  src={image({ ...draft, avatar, color })}
-                />
-                {color}
-              </button>
-            )),
-          )}
+        <div className="proTitle">
+          {back}
+          <h2>Meu avatar</h2>
         </div>
-        <h2>Critérios de recorde</h2>
+        <div className="avatarChoices">
+          {(["masculino", "feminino"] as const).map((avatar) => (
+            <button
+              key={avatar}
+              aria-pressed={draft.avatar === avatar}
+              onClick={() => change({ ...draft, avatar })}
+            >
+              <img alt="" src={image({ ...draft, avatar })} />
+              {avatar === "masculino" ? "Masculino" : "Feminino"}
+            </button>
+          ))}
+        </div>
+        <div className="colors" role="group" aria-label="Cor da roupa">
+          {colors.map((color) => (
+            <button
+              key={color}
+              aria-pressed={draft.color === color}
+              onClick={() => change({ ...draft, color })}
+            >
+              <i className={color} />
+              {color}
+            </button>
+          ))}
+        </div>
+        <h3>Critérios de recorde</h3>
+        <p className="hint">
+          Escolha se a melhor marca é o maior ou o menor valor de cada medida.
+        </p>
         {keys.map((k) => (
           <label key={k} className="flex justify-between items-center">
             {labels[k]}
@@ -288,7 +305,6 @@ export function Progress({
           </label>
         ))}
         <div className="flex gap-2 mt-4">
-          {back}
           <button
             className="primary"
             onClick={() =>
@@ -313,15 +329,22 @@ export function Progress({
   if (view === "history" || view === "best")
     return (
       <>
-        <div className="flex justify-between items-center">
-          <h2>{view === "history" ? "Histórico" : "Meus recordes"}</h2>
+        <div className="proTitle">
           {back}
+          <h2>{view === "history" ? "Histórico" : "Meus recordes"}</h2>
         </div>
         {!rows.length && <p>Cadastre sua primeira avaliação.</p>}
+        {view === "best" && (
+          <p className="hint">
+            Cada recorde compara pelo menos duas avaliações com a mesma medida.
+          </p>
+        )}
         {view === "history"
           ? sorted.map((x) => (
-              <div key={x.id} className="bg-white rounded-xl p-3 my-3">
+              <div key={x.id} className="historyRow">
                 <strong>{br(x.day)}</strong>
+                {pref.favorite_id === x.id && <small>★ Favorita</small>}
+                {pref.restart_id === x.id && <small>Início da retomada</small>}
                 <p>
                   {keys
                     .filter((k) => x[k] != null)
@@ -348,7 +371,7 @@ export function Progress({
                 <button
                   key={k}
                   disabled={!best}
-                  className="flex justify-between w-full my-2 items-center text-left"
+                  className="bestRow"
                   onClick={() => {
                     select(best?.id);
                     go("show");
@@ -358,7 +381,7 @@ export function Progress({
                   <span className="text-right">
                     {best ? (
                       <>
-                        ⭐ {fmt(best[k]!)} {unit(k)}
+                        <i aria-hidden="true">★</i> {fmt(best[k]!)} {unit(k)}
                         <small className="block">{br(best.day)}</small>
                       </>
                     ) : rule(pref, k) === "off" ? (
@@ -370,6 +393,11 @@ export function Progress({
                 </button>
               );
             })}
+        {view === "history" && (
+          <button className="primary" onClick={() => begin()}>
+            ＋ Nova avaliação
+          </button>
+        )}
       </>
     );
   function marker(k: Key, i: number) {
@@ -383,7 +411,16 @@ export function Progress({
         aria-label={
           "Ver gráfico de " +
           labels[k] +
-          (v == null ? ", sem dado" : ", " + fmt(v) + " " + unit(k))
+          (v == null ? ", sem dado" : ", " + fmt(v) + " " + unit(k)) +
+          (diff === 0
+            ? ", recorde"
+            : diff != null
+              ? ", diferença de " +
+                fmt(diff) +
+                " " +
+                unit(k) +
+                " para o recorde"
+              : "")
         }
         onClick={() => {
           choosePoint(row?.id);
@@ -397,7 +434,7 @@ export function Progress({
         <strong>{v == null ? "—" : fmt(v) + " " + unit(k)}</strong>
         {diff === 0 ? (
           <>
-            <span>⭐</span>
+            <span aria-hidden="true">★</span>
             <small>Recorde</small>
           </>
         ) : diff != null ? (
@@ -426,7 +463,8 @@ export function Progress({
   return (
     <section className="progressView">
       <div className="proTitle">
-        <h2>🏆 Meu progresso</h2>
+        {back}
+        <h2>Meu progresso</h2>
         <button
           aria-label="Configurar avatar e recordes"
           onClick={() => {
@@ -435,7 +473,7 @@ export function Progress({
           }}
         >
           <img alt="" src={image(pref)} />
-          <span>✎</span>
+          <span aria-hidden="true">✎</span>
         </button>
       </div>
       <div className="flex justify-center items-center">
@@ -463,9 +501,9 @@ export function Progress({
           </button>
         )}
       </div>
-      <p className="text-center font-bold">
+      <p className="proSummary">
         {count
-          ? count + (count === 1 ? " melhor marca" : " melhores marcas")
+          ? "★ " + count + (count === 1 ? " melhor marca" : " melhores marcas")
           : rows.length < 2
             ? "Compare a partir da 2ª avaliação"
             : "Diferença para cada recorde"}
@@ -496,12 +534,12 @@ export function Progress({
         <img className="figure" src={image(pref)} alt="" />
         <svg viewBox="0 0 360 360" aria-hidden="true">
           {[
-            [female ? 146 : 137, 115],
-            [female ? 214 : 223, 115],
+            [female ? 136 : 134, 112],
+            [female ? 224 : 226, 112],
             [178, female ? 148 : 156],
             [206, 186],
-            [155, female ? 228 : 244],
-            [205, female ? 228 : 244],
+            [154, female ? 225 : 245],
+            [206, female ? 225 : 245],
           ].map(([x, y], i) => {
             const a = i % 2 ? 266 : 94,
               s = i % 2 ? -1 : 1,
@@ -525,13 +563,13 @@ export function Progress({
               y;
             return (
               <g key={i}>
-                <path d={d} stroke="white" strokeWidth="4" />
-                <path d={d} stroke="#00896c" strokeWidth="2.2" />
+                <path d={d} stroke="#142014" strokeWidth="4" />
+                <path d={d} stroke="#c1fc15" strokeWidth="2" />
                 <circle
                   cx={x}
                   cy={y}
                   r="3.8"
-                  fill="#00896c"
+                  fill="#8bc800"
                   stroke="white"
                   strokeWidth="1.7"
                 />
@@ -557,14 +595,14 @@ export function Progress({
       </div>
 
       {row && (
-        <p className="text-center text-sm my-2">
+        <p className="hint text-center">
           Toque em uma medida para ver o gráfico
         </p>
       )}
       {row && (
         <button className="note" onClick={() => begin(row)}>
-          ✎ {row.note || "Adicionar observação"}
-          <b>Editar</b>
+          <span>{row.note || "Adicionar observação"}</span>
+          <b>✎ Editar</b>
         </button>
       )}
       {row && row !== sorted[0] && (
@@ -572,9 +610,14 @@ export function Progress({
           Voltar à última avaliação
         </button>
       )}
+      {!owner && (
+        <p className="hint text-center">
+          Prévia · Os dados serão apagados ao recarregar
+        </p>
+      )}
       <div className="proActions">
         <button onClick={() => go("history")}>Ver histórico</button>
-        <button onClick={() => go("best")}>🏆 Meus recordes</button>
+        <button onClick={() => go("best")}>Meus recordes</button>
       </div>
       <button className="newMeasure" onClick={() => begin()}>
         ＋ Nova avaliação

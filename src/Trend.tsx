@@ -64,17 +64,38 @@ function Plot({
         <g key={y}>
           <path
             d={"M52 " + y + "H295"}
-            stroke="#bcdacb"
+            stroke="#3b433e"
             strokeDasharray="3 4"
           />
-          <text x="44" y={y + 4} textAnchor="end" fontSize="11" fill="#335846">
+          <text x="44" y={y + 4} textAnchor="end" fontSize="11" fill="#bbc4c0">
             {fmt(max - ((max - min) * (y - 16)) / 100)}
           </text>
         </g>
       ))}
+      <defs>
+        <linearGradient
+          id="trendFill"
+          gradientUnits="userSpaceOnUse"
+          x2="0"
+          y2="124"
+        >
+          <stop stopColor="#b8fa22" stopOpacity=".23" />
+          <stop offset="1" stopColor="#b8fa22" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {points.slice(1).map(({ r, x, y }, i) => {
+        const p = points[i];
+        return p.r[k] != null && r[k] != null ? (
+          <path
+            key={r.id}
+            fill="url(#trendFill)"
+            d={`M${p.x} ${p.y}L${x} ${y}V124H${p.x}Z`}
+          />
+        ) : null;
+      })}
       <path
         d={path}
-        stroke="#008461"
+        stroke="#c1fc15"
         strokeWidth="3"
         fill="none"
         strokeLinejoin="round"
@@ -96,17 +117,17 @@ function Plot({
               cx={x}
               cy={y}
               r={current.id === r.id ? 6 : 4}
-              fill={current.id === r.id ? "#c4ff46" : "white"}
-              stroke="#005f47"
+              fill={current.id === r.id ? "#c1fc15" : "#141f19"}
+              stroke="#b9ed21"
               strokeWidth="2.5"
             />
           </g>
         ))}
-      <text x="52" y="142" fontSize="11" fill="#335846">
+      <text x="52" y="142" fontSize="11" fill="#bbc4c0">
         {br(ordered[0].day)}
       </text>
       {span > 0 && (
-        <text x="295" y="142" textAnchor="end" fontSize="11" fill="#335846">
+        <text x="295" y="142" textAnchor="end" fontSize="11" fill="#bbc4c0">
           {br(rows[0].day)}
         </text>
       )}
@@ -145,7 +166,7 @@ export function Trend({
         <h2>Minha evolução</h2>
         <button onClick={close}>Voltar</button>
       </div>
-      <div className="bg-white rounded-3xl p-4 mt-3 shadow-sm">
+      <div className="graphCard">
         <div className="flex items-center justify-between gap-2">
           <select
             aria-label="Medida"
@@ -160,7 +181,7 @@ export function Trend({
             ))}
           </select>
           <div className="text-right">
-            <strong className="block text-xl">
+            <strong className="graphValue">
               {v == null ? "Sem dado" : fmt(v) + " " + u}
             </strong>
             <small>{br(current.day)}</small>
@@ -180,8 +201,13 @@ export function Trend({
                 ? "text-emerald-800"
                 : "text-red-800";
           return (
-            <div className="bg-white p-3 rounded-2xl text-sm" key={title}>
+            <div className="comparison" key={title}>
               <b>{title}</b>
+              {ref?.[k] != null && (
+                <span>
+                  {fmt(ref[k]!)} {u}
+                </span>
+              )}
               <strong className={"block text-xl " + tone}>
                 {d == null ? "—" : (d > 0 ? "+" : "") + fmt(d) + " " + u}
               </strong>
@@ -190,7 +216,7 @@ export function Trend({
           );
         })}
       </div>
-      <div className="mt-3 bg-green-950 text-white p-4 rounded-2xl">
+      <div className="recovery">
         <div className="flex justify-between">
           <b>Retomada</b>
           {progress != null && (
@@ -253,7 +279,7 @@ export function Trend({
             </label>
           ))}
           <button
-            className="w-full mt-3 text-green-950"
+            className="primary mt-3"
             onClick={(e) => {
               e.currentTarget.closest("details")!.open = false;
               save({

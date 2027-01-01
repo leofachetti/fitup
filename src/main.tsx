@@ -206,7 +206,13 @@ function App({
     <>
       <fieldset
         disabled={busy}
-        className={journal ? "journal min-w-0" : "min-w-0"}
+        className={
+          journal
+            ? "journal min-w-0"
+            : progress && !mode
+              ? "evolution min-w-0"
+              : "min-w-0"
+        }
       >
         {screen === "home" ? (
           <Home
@@ -241,7 +247,8 @@ function App({
             )}
           </header>
         ) : (
-          !speaking && (
+          !speaking &&
+          !progress && (
             <>
               <header className="flex items-center justify-between">
                 <h1>
@@ -271,23 +278,6 @@ function App({
                 </p>
               )}
               <div className="mt-4" />
-              {!mode && (
-                <nav className="grid grid-cols-2 gap-2 mb-4">
-                  {["Diário", "Evolução"].map((title, i) => (
-                    <button
-                      aria-pressed={progress === !!i}
-                      className="aria-pressed:bg-green-900 aria-pressed:text-white"
-                      key={title}
-                      onClick={() => {
-                        warn("");
-                        toggle(!!i);
-                      }}
-                    >
-                      {title}
-                    </button>
-                  ))}
-                </nav>
-              )}
             </>
           )
         )}

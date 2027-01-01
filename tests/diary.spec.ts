@@ -350,7 +350,8 @@ test("avaliações parciais, recordes, edição retroativa e avatar", async ({
   await page.getByText("Voltar à última avaliação").click();
   await expect(page.getByText("Recorde", { exact: true })).toHaveCount(2);
   await page.getByLabel("Configurar avatar").click();
-  await page.getByLabel("feminino azul").click();
+  await page.getByText("Feminino", { exact: true }).click();
+  await page.getByText("azul", { exact: true }).click();
   await page.getByText("Salvar preferências").click();
   await page.locator(".figure").evaluate((el: HTMLImageElement) => el.decode());
   await page
@@ -626,4 +627,45 @@ test("fala final precisa usa TACO e pergunta sobre preparo ambíguo", async ({
   await page.getByRole("button", { name: /Feijão, carioca, cru/ }).click();
   await page.getByText("Registrar consumo").click();
   await expect(page.getByText(/Feijão, carioca, cru/)).toBeVisible();
+});
+
+test("seis avatares e critério do peso em tela estreita", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/");
+  await page.getByText("Testar sem salvar").click();
+  await page.getByLabel("Minha evolução").click();
+  for (const [date, weight] of [
+    ["2024-02-01", "70"],
+    ["2024-02-03", "71"],
+  ]) {
+    await page.getByText("Nova avaliação").click();
+    await page.getByLabel("Data da avaliação").fill(date);
+    await page.getByLabel("Peso (kg)").fill(weight);
+    await page.getByText("Salvar avaliação").click();
+  }
+  const podium = page.getByLabel("Ver gráfico de Peso");
+  await expect(podium).toContainText("71 kg");
+  await expect(podium).not.toContainText("Recorde");
+  let index = 0;
+  for (const avatar of ["Feminino", "Masculino"]) {
+    for (const color of ["preto", "azul", "verde"]) {
+      await page.getByLabel("Configurar avatar").click();
+      await page.getByText(avatar, { exact: true }).click();
+      await page.getByText(color, { exact: true }).click();
+      if (index === 0) await page.getByLabel("Peso").selectOption("max");
+      await page.getByText("Salvar preferências").click();
+      await expect(page.locator(".figure")).toHaveAttribute(
+        "src",
+        "./atleta-" + ((index + 3) % 6) + ".webp",
+      );
+      await page
+        .locator(".figure")
+        .evaluate((el: HTMLImageElement) => el.decode());
+      await expect(podium).toContainText("Recorde");
+      expect(
+        await page.evaluate(() => document.body.scrollWidth),
+      ).toBeLessThanOrEqual(320);
+      index++;
+    }
+  }
 });

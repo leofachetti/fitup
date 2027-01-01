@@ -1,7 +1,13 @@
-# FitUp • 0.10.0
+# FitUp • 0.11.0
 
 [Abrir FitUp](https://leofachetti.github.io/fitup/)
 Entre com e-mail e senha ou escolha Testar sem salvar. A demonstração perde os dados ao recarregar ou sair. Os dados do diário conectado ficam no Supabase. O primeiro acesso fixa o fuso do dispositivo no perfil. Ao trocar de dispositivo, recarregue para atualizar os dados.
+
+## 0.11.0 • Evolução corporal
+
+Toque no avatar para abrir Meu progresso. Em Nova avaliação, preencha apenas o que mediu. Toque em uma medida ou no peso do pódio para consultar o gráfico, o histórico e as diferenças para suas referências. As estrelas destacam as melhores marcas, inclusive empates.
+
+O lápis na miniatura abre Meu avatar. Escolha o personagem, a cor da roupa e o critério de cada recorde. O peso começa sem comparação.
 
 ## 0.10.0 • Diário, histórico e metas
 
