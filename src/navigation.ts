@@ -2,6 +2,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 export type View = "show" | "edit" | "history" | "settings" | "best" | "chart";
 type Mode =
+  | "calendar"
+  | "report"
+  | "timeline"
   | "catalog"
   | "label"
   | "repeat"
@@ -78,6 +81,9 @@ export function useNavigation() {
   }
   const screen = stack.current[depth];
   const mode =
+    screen === "calendar" ||
+    screen === "report" ||
+    screen === "timeline" ||
     screen === "catalog" ||
     screen === "label" ||
     screen === "repeat" ||

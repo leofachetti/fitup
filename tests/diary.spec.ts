@@ -11,7 +11,7 @@ test("meta e correção no celular", async ({ page }) => {
   await page.getByText("Definir meta").click();
   await page.getByLabel("Calorias por dia").fill("2000");
   await page.getByText("Salvar").click();
-  await page.getByText("Registrar refeição").click();
+  await page.getByRole("button", { name: "Registrar refeição" }).click();
   await page.getByLabel("Refeição").fill("Almoço");
   await fill("1800");
   await expect(page.getByText("200 kcal", { exact: true })).toBeVisible();
@@ -133,7 +133,7 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
   await page.getByLabel("Calorias por dia").fill("2100");
   await page.getByText("Salvar").click();
   await page.getByLabel("Data do diário").fill("2024-01-01");
-  await page.getByText("Registrar refeição").click();
+  await page.getByRole("button", { name: "Registrar refeição" }).click();
   await page.getByLabel("Refeição").fill("Lanche");
   for (const [i, v] of ["200", "5", "10", "15"].entries())
     await page.getByRole("spinbutton").nth(i).fill(v);
@@ -221,7 +221,9 @@ test("sessão, gravação, recarga, correção antiga e saída com API simulada"
   expect(ai).toEqual([{ text: "Foi uma Heineken zero, bebi 269 ml" }]);
   await page.screenshot({ path: "test-results/ia.png", fullPage: true });
   await page.getByText("Registrar consumo").click();
-  await expect(page.getByText(/Heineken 0.0 · 56,49 kcal/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Heineken 0.0.*56,49 kcal/ }),
+  ).toBeVisible();
   await page.getByText("Desfazer").click();
   await page.goBack();
   await page.route("**/functions/v1/product-search", (route) =>
@@ -314,7 +316,9 @@ test("ditado, trecho desconhecido, desfazer e receita", async ({ page }) => {
   await page.getByText("Receitas", { exact: true }).click();
   await page.getByText("Usar receita").click();
   await page.getByText("Registrar consumo").click();
-  await expect(page.getByText(/Meu café · 77,5 kcal/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Meu café.*77,5 kcal/ }),
+  ).toBeVisible();
 });
 test("avaliações parciais, recordes, edição retroativa e avatar", async ({
   page,
@@ -322,7 +326,7 @@ test("avaliações parciais, recordes, edição retroativa e avatar", async ({
   await page.goto("/");
   await page.getByText("Testar sem salvar").click();
   await page.getByLabel("Abrir diário").click();
-  await page.getByText("Evolução").click();
+  await page.getByRole("button", { name: "Evolução", exact: true }).click();
   for (const [day, v] of [
     ["2022-02-10", "32,1"],
     ["2022-03-03", "31"],
@@ -384,7 +388,8 @@ test("gráfico, comparação, retomada e resumo por mês", async ({ page }) => {
   await expect(
     page.getByRole("columnheader", { name: "Consumo" }),
   ).toBeVisible();
-  await page.getByText("Evolução", { exact: true }).click();
+  await page.goBack();
+  await page.getByRole("button", { name: "Evolução", exact: true }).click();
   for (const [date, value] of [
     ["2024-01-01", "80"],
     ["2024-02-01", "90"],
@@ -423,7 +428,7 @@ test("Voltar do sistema preserva avaliação e percorre uma tela por vez", async
   const home = page.getByRole("button", { name: "Registrar por voz" });
   await expect(home).toBeVisible();
   const base = await page.evaluate(() => history.state.depth);
-  await page.getByText("Evolução", { exact: true }).click();
+  await page.getByRole("button", { name: "Evolução", exact: true }).click();
   for (const day of ["2024-01-01", "2024-02-01"]) {
     await page.getByText("Nova avaliação").click();
     await page.getByLabel("Data da avaliação").fill(day);
@@ -490,7 +495,7 @@ test("repetição por voz e por frequência preserva o original", async ({
   await page.goBack();
   const day = page.getByLabel("Data do diário");
   await day.fill("2024-05-01");
-  await page.getByText("Registrar refeição").click();
+  await page.getByRole("button", { name: "Registrar refeição" }).click();
   await page.getByLabel("Refeição").fill("Café da manhã");
   for (const [i, v] of ["400", "20", "50", "13"].entries())
     await page.getByRole("spinbutton").nth(i).fill(v);
@@ -501,7 +506,7 @@ test("repetição por voz e por frequência preserva o original", async ({
   await page.getByLabel("Horário da cópia").fill("08:25");
   await page.getByText("Confirmar repetição").click();
   await expect(
-    page.getByText("08:25 · Café da manhã · 400 kcal"),
+    page.getByRole("button", { name: /Café da manhã.*08:25 · 400 kcal/ }),
   ).toBeVisible();
   await page.getByText("Repetir refeição").click();
   await page.getByText("Frequentes").click();
@@ -515,7 +520,9 @@ test("repetição por voz e por frequência preserva o original", async ({
   await page.getByText("Desfazer").click();
   await expect(page.getByText("Nenhum registro neste dia.")).toBeVisible();
   await day.fill("2024-05-01");
-  await expect(page.getByText(/Café da manhã · 400 kcal/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Café da manhã.*400 kcal/ }),
+  ).toBeVisible();
   await page.getByText("Repetir refeição").click();
   await page.getByText("Confirmar repetição").click();
   await expect(page.getByText("800 kcal", { exact: true })).toBeVisible();
@@ -565,7 +572,9 @@ test("rótulo em ml, registro, edição e ditado sem recalcular a refeição", a
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(360);
   await page.getByRole("button", { name: /Registrar em/ }).click();
-  await expect(page.getByText(/Suco da casa · 45 kcal/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Suco da casa.*45 kcal/ }),
+  ).toBeVisible();
   await catalog.click();
   await page.getByText("Suco da casa").first().click();
   await page.getByText("Editar rótulo").click();
@@ -610,11 +619,11 @@ test("fala final precisa usa TACO e pergunta sobre preparo ambíguo", async ({
   await page.getByLabel("Abrir diário").click();
   const button = page.getByRole("button", { name: "Registrar por voz" });
   await button.click();
-  await expect(page.getByText(/Feijão, carioca, cozido ·/)).toBeVisible();
+  await expect(page.getByText(/Feijão, carioca, cozido/)).toBeVisible();
   await page.getByText("Desfazer").click();
   await button.click();
   await expect(page.getByText("Registrar consumo")).toBeDisabled();
   await page.getByRole("button", { name: /Feijão, carioca, cru/ }).click();
   await page.getByText("Registrar consumo").click();
-  await expect(page.getByText(/Feijão, carioca, cru ·/)).toBeVisible();
+  await expect(page.getByText(/Feijão, carioca, cru/)).toBeVisible();
 });

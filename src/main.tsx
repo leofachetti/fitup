@@ -24,6 +24,9 @@ import {
 } from "./domain";
 import "./style.css";
 import "./voice.css";
+import "./diary.css";
+import { Balance, Calendar, Thumb, GoalHistory } from "./Diary";
+import { br } from "./measures";
 
 const fmt = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 const labels = [
@@ -141,13 +144,14 @@ function App({
       },
     );
   }
-  function discard(id: string) {
+  function discard(id: string, leave = false) {
     persist(
       () => removeMeal(owner, id),
       () => {
         setEntries(entries.filter((a) => a.id !== id));
         setReceipt(undefined);
         setUndo(undefined);
+        if (leave) finish();
       },
     );
   }
@@ -163,6 +167,10 @@ function App({
         date,
         values,
         name: String(data.get("name")).trim(),
+        parts:
+          editing && fields.every((k) => values[k] === editing.values[k])
+            ? editing.parts
+            : undefined,
       };
       storeMeal(entry);
     }
@@ -175,10 +183,31 @@ function App({
     save: (entry: Entry, time: string) =>
       storeMeal(copyMeal(entry, request, date, time)),
   };
+  const journal =
+    screen === "diary" ||
+    mode === "calendar" ||
+    mode === "timeline" ||
+    mode === "report" ||
+    mode === "goal" ||
+    mode === "entry" ||
+    mode === "modify";
+  const dayEntries =
+    screen !== "diary"
+      ? []
+      : entries
+          .filter((e) => e.date === date)
+          .sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
+  function viewDay(day: string) {
+    select(day);
+    finish();
+  }
   const diff = (goal?.kcal ?? 0) - total.kcal;
   return (
     <>
-      <fieldset disabled={busy} className="min-w-0">
+      <fieldset
+        disabled={busy}
+        className={journal ? "journal min-w-0" : "min-w-0"}
+      >
         {screen === "home" ? (
           <Home
             demo={!owner}
@@ -191,6 +220,26 @@ function App({
           />
         ) : screen === "menu" ? (
           <Menu demo={!owner} open={leaveHome} close={close} exit={exit} />
+        ) : journal ? (
+          <header className="journal-head">
+            <button aria-label="Voltar" onClick={close}>
+              ‹
+            </button>
+            <h1>
+              <button onClick={() => back(0)} aria-label="FitUp · Início">
+                {screen === "diary"
+                  ? "Diário · " + (date === today ? "Hoje" : br(date))
+                  : "FitUp"}
+              </button>
+            </h1>
+            {screen === "diary" ? (
+              <button onClick={() => toggle(true)} aria-label="Evolução">
+                <img src={image(avatar)} alt="" />
+              </button>
+            ) : (
+              <span />
+            )}
+          </header>
         ) : (
           !speaking && (
             <>
@@ -254,7 +303,29 @@ function App({
             backOne={close}
           />
         </div>
-        {home || (progress && !mode) ? null : mode === "goal" ? (
+        {home || (progress && !mode) ? null : mode === "calendar" ? (
+          <Calendar
+            date={date}
+            today={today}
+            entries={entries}
+            select={viewDay}
+          />
+        ) : mode === "report" ? (
+          <Report
+            date={date}
+            today={today}
+            entries={entries}
+            goals={goals}
+            targets={initial.targets}
+            select={viewDay}
+          />
+        ) : mode === "timeline" ? (
+          <GoalHistory
+            goals={goals}
+            today={today}
+            create={() => open("goal")}
+          />
+        ) : mode === "goal" ? (
           <GoalForm
             today={today}
             current={goals.find((g) => g.values === active)}
@@ -351,15 +422,29 @@ function App({
               save(e.currentTarget);
             }}
           >
-            <h2>{editing ? "Editar refeição" : "Nova refeição"}</h2>
+            <h2>{editing ? "Editar refeição" : "Registro manual"}</h2>
+            <p className="day-stamp">
+              {br(date)} · {initial.zone.replaceAll("_", " ")}
+            </p>
+            {editing && (
+              <div className="meal-hero">
+                <Thumb name={editing.name} />
+                <div>
+                  <b>{editing.name}</b>
+                  <p>
+                    {fmt.format(editing.values.kcal)} kcal · {editing.time}
+                  </p>
+                </div>
+              </div>
+            )}
             {editing && (
               <>
                 {editing.parts && (
                   <>
                     <Breakdown parts={editing.parts} />
                     <p className="text-sm">
-                      Ao salvar manualmente, os totais substituem a lista de
-                      ingredientes.
+                      Se alterar as calorias ou os macros, os novos totais
+                      substituem a lista de ingredientes.
                     </p>
                   </>
                 )}
@@ -408,14 +493,27 @@ function App({
               </button>
               <button className="primary">Salvar</button>
             </div>
+            {editing && (
+              <button
+                className="remove"
+                type="button"
+                onClick={() =>
+                  confirm("Excluir esta refeição?") && discard(editing.id, true)
+                }
+              >
+                Excluir refeição
+              </button>
+            )}
           </form>
         ) : (
           <>
-            <div className="flex items-baseline justify-between mb-2">
-              <h2>{date === today ? "Hoje" : "Histórico"}</h2>
-              <small>{initial.zone.replaceAll("_", " ")}</small>
-            </div>
-            <div className="flex gap-2">
+            {!owner && (
+              <p className="demo-note">
+                Prévia · Os dados serão apagados ao recarregar
+              </p>
+            )}
+            <div className="day-picker">
+              <button onClick={() => open("calendar")}>Histórico</button>
               <input
                 aria-label="Data do diário"
                 type="date"
@@ -428,46 +526,7 @@ function App({
               />
               <button onClick={() => select(today)}>Hoje</button>
             </div>
-            <Report
-              date={date}
-              today={today}
-              entries={entries}
-              goals={goals}
-              targets={initial.targets}
-              select={select}
-            />
-            <section className="my-6">
-              <h2 className="text-4xl">
-                {fmt.format(goal ? Math.abs(diff) : total.kcal)} kcal
-              </h2>
-              <p>
-                {goal
-                  ? diff < 0
-                    ? "acima da meta"
-                    : diff > 0
-                      ? "restantes"
-                      : "Meta atingida"
-                  : "consumidas • Sem meta para este dia"}
-              </p>
-              {fields.map((f, i) => (
-                <div className="mt-4" key={f}>
-                  <div className="flex justify-between">
-                    <strong>{labels[i]}</strong>
-                    <span>
-                      {fmt.format(total[f])}
-                      {goal ? " / " + fmt.format(goal[f]) : ""}
-                    </span>
-                  </div>
-                  {goal && (
-                    <progress
-                      aria-label={labels[i]}
-                      max={goal[f]}
-                      value={total[f]}
-                    />
-                  )}
-                </div>
-              ))}
-            </section>
+            <Balance goal={goal} total={total} />
             {undo?.date === date && (
               <div className="flex items-center justify-between p-2 rounded-xl bg-green-100 mb-3">
                 <span role="status">Refeição salva</span>
@@ -476,75 +535,82 @@ function App({
                 </button>
               </div>
             )}
-            <button
-              className="primary flex items-center justify-center gap-2"
-              onClick={() => open("voice")}
-            >
-              <svg
-                aria-hidden="true"
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <rect x="9" y="2" width="6" height="13" rx="3" />
-                <path d="M5 10a7 7 0 0 0 14 0M12 17v5" />
-              </svg>{" "}
-              Registrar por voz
-            </button>
-            <p className="text-xs my-2">
-              O navegador pode processar a fala online. O FitUp não guarda
-              áudio. Para buscar produtos desconhecidos, o FitUp pode enviar o
-              nome ao Open Food Facts.{" "}
-              {owner &&
-                "Se necessário, a transcrição final pode ser enviada à OpenAI para interpretação."}
-            </p>
-            <div className="flex gap-2">
-              <button className="grow" onClick={() => open("entry")}>
-                + Registrar refeição
-              </button>
-              <button onClick={() => open("recipes")}>Receitas</button>
-            </div>
-            <button className="w-full mt-2" onClick={() => open("catalog")}>
-              Alimentos e rótulos
-            </button>
-            {history.length > 0 && (
-              <button
-                className="w-full mt-2 bg-white border border-green-900/20"
-                onClick={() => open("repeat")}
-              >
-                <span aria-hidden="true">↻ </span>Repetir refeição
-              </button>
-            )}
-            <h2 className="mt-6">Refeições</h2>
-            {!entries.some((e) => e.date === date) && (
-              <p>Nenhum registro neste dia.</p>
-            )}
-            {entries
-              .filter((e) => e.date === date)
-              .sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""))
-              .map((e) => (
-                <div key={e.id} className="flex items-center gap-2 py-2">
+            <div className="feed">
+              <div className="feed-head">
+                <h2>Refeições</h2>
+                <button onClick={() => open("goal")}>Definir meta</button>
+              </div>
+              {!dayEntries.length && (
+                <p className="empty-note">Nenhum registro neste dia.</p>
+              )}
+              {dayEntries.map((e) => (
+                <article key={e.id}>
                   <button
-                    className="grow wrap-anywhere"
+                    className="meal-link"
                     onClick={() => {
                       edit(e.id);
                       open("modify");
                     }}
                   >
-                    {e.time} · {e.name} · {fmt.format(e.values.kcal)} kcal
+                    <Thumb name={e.name} />
+                    <span>
+                      <b>{e.name}</b>
+                      <small>
+                        {e.time} · {fmt.format(e.values.kcal)} kcal
+                      </small>
+                    </span>
+                    <span aria-hidden="true">›</span>
                   </button>
-                  <button
-                    onClick={() =>
-                      confirm("Excluir esta refeição?") && discard(e.id)
-                    }
-                  >
-                    Excluir
-                  </button>
-                </div>
+                </article>
               ))}
+            </div>
+            <div className="record-row">
+              <button className="primary" onClick={() => open("voice")}>
+                <svg
+                  aria-hidden="true"
+                  width="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <rect x="9" y="2" width="6" height="13" rx="3" />
+                  <path d="M5 10a7 7 0 0 0 14 0M12 17v5" />
+                </svg>
+                Registrar por voz
+              </button>
+              <button
+                aria-label="Registrar refeição"
+                onClick={() => open("entry")}
+              >
+                ＋
+              </button>
+            </div>
+            <div className="options">
+              <button onClick={() => open("report")}>
+                Resumo semanal e mensal
+              </button>
+              <button onClick={() => open("timeline")}>
+                Histórico de metas
+              </button>
+              {history.length > 0 && (
+                <button onClick={() => open("repeat")}>Repetir refeição</button>
+              )}
+              <button onClick={() => open("recipes")}>Receitas</button>
+              <button onClick={() => open("catalog")}>
+                Alimentos e rótulos
+              </button>
+            </div>
+            <div className="diary-foot">
+              <small>{initial.zone.replaceAll("_", " ")}</small>
+              <button onClick={exit}>{owner ? "Sair" : "Entrar"}</button>
+            </div>
+            <details className="privacy">
+              <summary>Privacidade da voz</summary>O navegador pode processar a
+              fala online. O FitUp não guarda áudio.{" "}
+              {owner &&
+                "O nome pode ir ao Open Food Facts e a fala final à OpenAI, se necessário."}
+            </details>
             {goals
               .filter(
                 (g) =>

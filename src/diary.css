@@ -1,0 +1,561 @@
+body:has(.journal) {
+  background: #000;
+  color-scheme: dark;
+  color: #f8f9fa;
+}
+main:has(.journal) {
+  padding: 0;
+}
+.journal {
+  --lime: #c1fc15;
+  --surface: #151617;
+  --muted: #adb2b4;
+  --edge: #303335;
+  padding: max(10px, env(safe-area-inset-top)) clamp(14px, 4.8vw, 24px)
+    max(32px, env(safe-area-inset-bottom));
+  background: radial-gradient(
+    ellipse 105% 390px at 48% 100%,
+    #00261b,
+    transparent
+  );
+  min-height: 100dvh;
+  font-size: 15px;
+}
+.journal button {
+  background: var(--surface);
+  font-weight: 550;
+}
+.journal :focus-visible:not(.calories input) {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+.journal button:disabled {
+  opacity: 0.45;
+}
+.journal input:not(.calories input, .amount input),
+.journal select {
+  background: var(--surface);
+  color: white;
+  border-color: var(--edge);
+  font-size: 16px;
+}
+.journal .primary,
+.journal button[aria-pressed="true"] {
+  background: var(--lime);
+  color: #101406;
+  font-weight: 700;
+}
+.journal-head,
+.day-picker {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 14px;
+}
+.journal-head button,
+.day-picker button,
+.month button,
+.dates button,
+.diary-foot button,
+.feed-head button {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  padding: 0;
+}
+.journal-head button:first-child,
+.month button {
+  font-size: 29px;
+}
+.journal-head h1 button:first-child {
+  margin: auto;
+  font-size: 18px;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+.journal-head img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ecffd5;
+  object-fit: cover;
+  object-position: 50% top;
+}
+.demo-note,
+.privacy,
+.diary-foot,
+.day-stamp,
+.empty-note {
+  font-size: 13px;
+  color: var(--muted);
+}
+.demo-note {
+  text-align: center;
+  margin-bottom: 10px;
+}
+.day-picker {
+  grid-template-columns: 1fr 1.8fr 1fr;
+  gap: 4px;
+  background: #111314;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+.day-picker button {
+  color: var(--lime);
+}
+.journal .day-picker input[type="date"] {
+  padding: 0 4px;
+  font-size: 14px;
+  text-align: center;
+  background: none;
+  border: none;
+}
+.balance-card {
+  text-align: center;
+  padding: 0 5px;
+}
+.balance-card p {
+  color: #c2c6c7;
+}
+.balance-card h2 {
+  font-size: clamp(23px, 7.3vw, 31px);
+  line-height: 1.3;
+  margin: 3px 0 10px;
+}
+.balance-card h2 small {
+  font-size: 0.79em;
+  font-weight: 600;
+}
+.track {
+  margin-top: 14px;
+}
+.track > div,
+.feed-head,
+.diary-foot,
+.month,
+.goal-history article > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.track > div {
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+.track b {
+  font-weight: 500;
+}
+.track progress {
+  display: block;
+  appearance: none;
+  height: 6px;
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #303335;
+  --fill: var(--lime);
+}
+.track:first-of-type progress {
+  height: 12px;
+  margin-bottom: 22px;
+}
+.track progress::-webkit-progress-bar {
+  background: #303335;
+}
+.track progress::-webkit-progress-value {
+  background: var(--fill);
+  border-radius: 12px;
+}
+.track progress::-moz-progress-bar {
+  background: var(--fill);
+  border-radius: 12px;
+}
+.track .above {
+  --fill: #ff967e;
+}
+.balance-card .over,
+.journal .remove {
+  color: #ff967e;
+}
+.feed,
+.journal .bg-green-100 {
+  margin-top: 19px;
+}
+.feed-head h2,
+.report h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.feed-head button,
+.diary-foot button,
+.journal .bg-green-100 button {
+  font-size: 14px;
+  color: var(--lime);
+}
+.journal .bg-green-100,
+.journal .bg-green-50 {
+  background: #172316;
+}
+.meal-link,
+.record-row,
+.meal-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.journal .meal-link {
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px 8px 8px;
+  margin-bottom: 8px;
+  border-radius: 15px;
+}
+.meal-link b,
+.meal-hero b {
+  display: block;
+  overflow-wrap: anywhere;
+  line-height: 1.28;
+}
+.meal-link small,
+.meal-hero p {
+  color: var(--muted);
+  font-weight: 400;
+  display: block;
+  margin-top: 4px;
+}
+.meal-link span:last-child {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 24px;
+}
+.thumb {
+  flex: none;
+  width: 53px;
+  aspect-ratio: 1;
+  background-color: #27292a;
+  background-size: 300% 300%;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  color: var(--lime);
+}
+.meal-hero {
+  margin: 12px 0;
+  background: var(--surface);
+  padding: 10px;
+  border-radius: 16px;
+}
+.meal-hero .thumb {
+  width: 29%;
+}
+.record-row {
+  margin: 20px 0;
+}
+.record-row button {
+  min-height: 50px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  border-radius: 30px;
+}
+.record-row button:last-child {
+  flex: none;
+  background: var(--lime);
+  color: #141608;
+  font-size: 26px;
+  width: 50px;
+  padding: 0;
+}
+.journal .remove {
+  width: 100%;
+  margin-top: 14px;
+  background: none;
+}
+.options {
+  border-radius: 16px;
+  overflow: hidden;
+}
+.options button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-radius: 0;
+  font-size: 14px;
+  border-bottom: 1px solid #242627;
+}
+.options button:after {
+  content: "›";
+  color: var(--muted);
+  font-size: 18px;
+}
+.diary-foot {
+  margin-top: 10px;
+}
+.month {
+  margin: 14px 0;
+}
+.month b {
+  text-transform: capitalize;
+  font-size: 17px;
+}
+.month button {
+  width: 44px;
+}
+.dates {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: center;
+  text-align: center;
+  row-gap: 6px;
+}
+.dates span {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.dates button {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 44px);
+  min-height: 40px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: 15px;
+}
+.dates .logged:after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  background: var(--lime);
+  border-radius: 100%;
+}
+.dates [aria-pressed="true"]:after {
+  background: #101406;
+}
+.month-card,
+.goal-history article {
+  padding: 15px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  margin: 18px 0;
+}
+.month-card span,
+.goal-history p,
+.legend,
+.report p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.goal-history > p {
+  margin-top: 10px;
+}
+.goal-history article {
+  margin-left: 24px;
+  position: relative;
+}
+.goal-history article:before {
+  content: "";
+  position: absolute;
+  top: 22px;
+  left: -24px;
+  border: 1px solid var(--muted);
+  border-radius: 100%;
+  width: 12px;
+  height: 12px;
+}
+.goal-history .current:before {
+  background: var(--lime);
+  border-color: var(--lime);
+}
+.goal-history .current small {
+  color: var(--lime);
+}
+.goal-history strong {
+  font-size: 21px;
+}
+.goal-history article p {
+  margin-top: 6px;
+}
+.plot {
+  display: grid;
+  height: 145px;
+  margin: 26px 0 30px;
+  border-bottom: 1px solid #37393b;
+}
+.plot > div {
+  position: relative;
+  background: linear-gradient(transparent 99%, #222 99%) 0 0/100% 25%;
+}
+.plot i {
+  position: absolute;
+  bottom: 0;
+  background: linear-gradient(var(--lime), #57851c);
+  left: 15%;
+  width: 70%;
+  border-radius: 6px 6px 0 0;
+  min-height: 2px;
+}
+.plot span {
+  position: absolute;
+  width: 100%;
+  border-top: 2px dashed #ffce6b;
+}
+.plot small {
+  position: absolute;
+  top: 104%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--muted);
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.legend:before {
+  content: "";
+  background: var(--lime);
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.legend span:before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 21px;
+  border-bottom: 2px dashed #ffce6b;
+  margin: 0 6px;
+}
+.shares {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+  font-size: clamp(11px, 3.3vw, 14px);
+  text-align: center;
+}
+.shares b {
+  display: block;
+  color: var(--lime);
+  font-size: 19px;
+}
+.report table {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+.report td,
+.report th {
+  padding-block: 6px;
+  font-size: 13px;
+}
+.report th:first-child {
+  width: 38%;
+}
+.report > button {
+  background: transparent;
+  border-color: var(--edge);
+}
+.journal .goal .calories {
+  background: var(--surface);
+  color: var(--muted);
+  margin-block: 18px;
+  text-align: center;
+}
+.journal .goal .calories:focus-within {
+  outline-color: var(--lime);
+}
+.journal .calories span {
+  color: var(--lime);
+  justify-content: center;
+}
+.journal .calories input {
+  width: 6ch;
+  text-align: center;
+  font-size: 32px;
+  caret-color: var(--lime);
+}
+.journal .calories input:placeholder-shown {
+  font-size: 18px;
+  width: 15ch;
+}
+.journal .calories input::placeholder {
+  color: var(--muted);
+}
+.journal .macro-head button {
+  background: none;
+  color: var(--lime);
+}
+.journal .macro-grid label {
+  background: var(--surface);
+  padding: 10px 3px 4px;
+}
+.journal .amount {
+  background: #282b2c;
+}
+.journal .macro-status,
+.journal .goal details {
+  color: var(--muted);
+}
+.journal .macro-status b {
+  color: #ffa78e;
+}
+.journal .split span:first-child {
+  background: var(--lime);
+}
+.journal .goal details {
+  margin-top: 24px;
+}
+.journal .goal summary {
+  padding-block: 12px;
+}
+.report .month {
+  margin: 4px 0;
+  font-size: clamp(12px, 3.65vw, 15px);
+}
+.report .month button:disabled,
+.dates button:disabled {
+  cursor: default;
+}
+.journal .day-picker input[type="date"] {
+  min-width: 0;
+}
+.journal .meal-link:active,
+.options button:active {
+  background: #252c21;
+}
+.journal .primary:active,
+.record-row button:last-child:active {
+  background: #a2d909;
+}
+.journal .privacy summary {
+  padding-block: 12px;
+  cursor: pointer;
+}
+@media (max-width: 350px) {
+  .journal .day-picker input[type="date"] {
+    font-size: 13px;
+  }
+  .journal .goal .start input {
+    font-size: 14px;
+  }
+  .journal .macro-grid label {
+    font-size: 11px;
+  }
+  .journal .macro-grid .amount {
+    padding-right: 3px;
+  }
+}
+@media (forced-colors: active) {
+  .journal .goal .calories:focus-within {
+    outline-color: Highlight;
+  }
+}

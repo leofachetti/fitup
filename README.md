@@ -1,7 +1,15 @@
-# FitUp • 0.9.1
+# FitUp • 0.10.0
 
 [Abrir FitUp](https://leofachetti.github.io/fitup/)
 Entre com e-mail e senha ou escolha Testar sem salvar. A demonstração perde os dados ao recarregar ou sair. Os dados do diário conectado ficam no Supabase. O primeiro acesso fixa o fuso do dispositivo no perfil. Ao trocar de dispositivo, recarregue para atualizar os dados.
+
+## 0.10.0 • Diário, histórico e metas
+
+Toque no livro ou no saldo da tela inicial. No diário, o avatar abre a evolução e o título volta ao início. O botão + permite registrar manualmente na data selecionada. Toque em um lançamento para editar ou excluir. As miniaturas são ilustrações locais e não participam do cálculo.
+
+Em Histórico, os pontos marcam dias com lançamentos. Escolha a data e toque em Ver diário. No resumo, alterne entre semana e mês e use as setas para mudar de período. A linha tracejada acompanha a meta de cada dia. A média considera dias com lançamentos, e as porcentagens representam a divisão da energia dos três macros. O saldo inclui os dias com meta, contando como zero o consumo sem registro.
+
+Em Histórico de metas, consulte versões anteriores e agendamentos ou toque em Nova meta. Para reverter esta release, basta republicar a interface 0.9.1. Nenhuma alteração no banco ou nas funções.
 
 ## 0.9.1 • Medidas caseiras e subtotal
 
@@ -13,7 +21,7 @@ Publicar a função com JWT antes do Pages. Para reverter, restaurar o frontend 
 
 ## 0.9 • Início por voz
 
-Toque no microfone para registrar o consumo de hoje. O teclado abre a edição sem iniciar a escuta. Em caso de dúvida, confira o preparo, a quantidade e a fonte. Após salvar, há seis segundos de confirmação na tela inicial e a opção Desfazer também no diário até outro lançamento ou recarga. O livro ou o saldo abre o diário. Use o menu para metas, receitas e rótulos. O avatar abre a evolução. Toque na marca FitUp no diário para voltar ao início.
+Toque no microfone para registrar o consumo de hoje. O teclado abre a edição sem iniciar a escuta. Em caso de dúvida, confira o preparo, a quantidade e a fonte. Após salvar, há seis segundos de confirmação na tela inicial e a opção Desfazer também no diário até outro lançamento ou recarga. O livro ou o saldo abre o diário. Use o menu para metas, receitas e rótulos. O avatar abre a evolução. Toque no título do diário para voltar ao início.
 
 A nova aparência cobre início, menu e registro por voz. As telas secundárias continuam com a aparência anterior. Sem alterações no banco ou no serviço de interpretação.
 

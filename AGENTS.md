@@ -89,3 +89,9 @@ Manter uma única abertura com a marca FitUp desde o HTML inicial até a primeir
 ## 0.9.1 • Consumo completo
 - Tratar os pesos por unidade ou fatia como estimativas editáveis. Nunca registrar automaticamente uma medida caseira estimada. Conservar origem e pesos usados. Quando houver itens não resolvidos, indicar subtotal parcial e bloquear o registro todo. Permitir corrigir só o trecho pendente. Manter a quantidade explícita e a unidade de referência.
 - Exceção aprovada para estimativa de um item pendente mediante toque explícito. Enviar somente o item à mesma função protegida e manter as cotas e a lista de acesso. Preferir rótulos e bases ao calcular. Apenas na falta de correspondência permitir valores estimados pela IA por 100 g ou 100 ml após validação, sinalizar a origem antes e depois de salvar, exigir aceitação e confirmação. Não modificar lançamentos anteriores.
+
+## 0.10 • Diário, histórico e metas
+
+- Diário com saldo, consumo e três macros, miniaturas ilustrativas locais, lançamento por voz e botão + para registro manual. A seta volta uma tela, o título volta ao início e o avatar abre Evolução. Abrir um lançamento para editar ou excluir com confirmação. Preservar ingredientes e fontes ao mudar apenas nome ou horário.
+- Calendário de segunda a domingo, pontos nas datas com registros, sem dias futuros selecionáveis. Ver diário aplica a escolha. Voltar cancela a seleção. Resumos por semana ou mês mostram a meta de cada dia (snapshot antes da versão vigente), média de energia somente em dias com registro, distribuição energética entre os três macros e totais. O saldo mantém os dias com meta sem registro como zero. Disponibilizar os valores também em texto.
+- Histórico de metas mostra todas as revisões, inclusive futuras e substituídas. Nova meta usa o editor com vigência a partir de hoje. Manter as regras de fechamento no Supabase. Tema preto e verde-limão com destaque coral para excessos. Não alterar os avatares originais.
