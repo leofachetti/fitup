@@ -7,7 +7,7 @@ A ordem de entrega sugerida fica no [roadmap](ROADMAP.md). Nenhum item abaixo au
 | B01 | Divergência verificada, alta antes de operar o banco | Sete versões diferentes no histórico remoto. [Mapa](ARCHITECTURE.md#migrations). Comparar DDL e privilégios, testar em cópia isolada, documentar conciliação sem repetir SQL. Nenhuma perda observada. |
 | B02 | Validação pendente | Playwright simula fala e serviços. Verificar Chrome Android e PWA com microfone real, rede lenta, troca de dia, retorno, abertura imediata, leitor de tela e e-mail PKCE. Não declarar teste físico por emulação. |
 | B03 | Limitação funcional reproduzível | O protótipo usa “Aveia com banana”. validName em food.ts rejeita conectivos como “com”, “mais” e “e” usados para separar itens. Hoje usar “Mingau de aveia”. Testar correspondência de nome completo e combinações sem engolir outros alimentos antes de liberar. |
-| B04 | Oportunidade de UX | Ajuste individual e correção de pendências existem. Ditado complementar, edição incremental por fala e desfazer falado ainda não são uma conversa geral. Ver proposta 0.14. |
+| B04 | Oportunidade de UX | Correção incremental do rascunho entregue na 0.14. Restam como ideias o desfazer por fala e comandos compostos. Não confundir com editar uma refeição já salva. |
 | B05 | Ideia | Recentes, frequentes e comando de repetir já existem. Avaliar apelidos e refeições recorrentes sem decidir silenciosamente entre versões. |
 | B06 | Ideia | Rendimento atual em porções. Avaliar peso final em gramas e exceções em uma porção, como “sem banana” ou “com um ovo extra”, sem alterar receita original. |
 | B07 | Protótipo | Perguntas de saldo, como “quanto falta de proteína?”, e desambiguação em etapas. A RPC inicial atual retorna energia, sem macros. |

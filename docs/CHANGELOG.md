@@ -4,6 +4,7 @@ Reconstruído a partir dos commits de [main](https://github.com/leofachetti/fitu
 
 | Versão ou fase | Commit | Mudança |
 |---|---|---|
+| 0.14.0 | Nesta revisão | Correção local de um item por vez por voz ou teclado no rascunho e em repetições com composição. Prévia, escolha, cancelamento e confirmação explícita. Sem edição interna de receitas, migrações ou novas chamadas a funções. Android físico pendente (B02). |
 | 0.13.1 • teste | [c48489a](https://github.com/leofachetti/fitup/commit/c48489a87f4b0e00a25f6303ca86e91227f625ad) | Teste adicional da abertura antes do JavaScript e do estado com saldo pendente. Mesmo pacote da 0.13.1. |
 | 0.13.1 | [0b16abd](https://github.com/leofachetti/fitup/commit/0b16abd5f9ff40d793a4699ee09db052d8fff0ed) | Retirou a splash. Após a sessão, resumo do dia por home_summary. Diário sob demanda, voz e texto preservados enquanto os dados chegam. Migration home_summary. |
 | 0.13.0 | [dc5e246](https://github.com/leofachetti/fitup/commit/dc5e246639cf95aa44df58946d6a61c89d47b637) | Login, cadastro, reenvio, recuperação, configurações, falhas de rede, microfone bloqueado e diário vazio. |

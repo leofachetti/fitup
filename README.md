@@ -2,7 +2,7 @@
 
 [Usar no celular](https://leofachetti.github.io/fitup/) · [Ações de publicação](https://github.com/leofachetti/fitup/actions/workflows/pages.yml) · [Histórico](docs/CHANGELOG.md)
 
-Diário alimentar em português com entrada por voz, metas diárias versionadas, receitas, rótulos e evolução corporal. A versão de referência é **0.13.1**, com abertura direta após identificar a sessão. Nenhuma versão seguinte foi aprovada nesta revisão.
+Diário alimentar em português com entrada por voz, metas diárias versionadas, receitas, rótulos e evolução corporal. Na **0.14.0**, abra **Corrigir itens** durante a revisão, diga ou digite “tira o pão”, confira a prévia e toque em **Aplicar ao rascunho**. Só a confirmação final registra o consumo.
 
 Para experimentar, escolha **Testar sem salvar**. Toque no microfone ou no teclado e experimente “dois ovos, duas fatias de mussarela e um pão francês”. Confira os pesos estimados. O livro abre o diário, o retrato abre a evolução e o menu reúne as demais telas. A prévia perde tudo ao sair ou recarregar. Para sincronizar, entre com e-mail e senha. Abra links de confirmação e recuperação no navegador que iniciou a solicitação.
 

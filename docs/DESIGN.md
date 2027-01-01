@@ -24,6 +24,10 @@ Os cabeçalhos com retratos foram omitidos dos recortes. Não há dependência d
 
 ![Tela de voz, menu e configurações da demonstração](visual/inicio.jpg)
 
+### Correção do rascunho na 0.14
+
+[Prévia em 360 px](visual/correcao.png) com dados sintéticos. A janela mantém a revisão em segundo plano. A ação verde aplica a mudança ao rascunho. A confirmação de consumo continua na tela anterior.
+
 ### Progresso e escolha de avatar
 
 ![Avatares estilizados, conectores e comparação de recordes em demonstração](visual/corpo.jpg)

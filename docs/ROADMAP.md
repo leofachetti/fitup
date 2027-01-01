@@ -1,6 +1,6 @@
 # Roadmap
 
-**Base publicada 0.13.1.** A rodada atual organiza o repositório. Não há próxima funcionalidade aprovada, prazo ou orçamento adicional. A ordem abaixo é uma recomendação para decisão do titular. Consulte [entregas](CHANGELOG.md) e [itens abertos](BACKLOG.md).
+**0.14.0 implementada.** Nenhuma próxima release aprovada. A ordem abaixo é uma recomendação para decisão do titular. Consulte [entregas](CHANGELOG.md) e [itens abertos](BACKLOG.md).
 
 ## Antes de ampliar o escopo
 
@@ -8,21 +8,9 @@
 - Antes de qualquer alteração de banco, resolver o risco B01. Não é pré-requisito para uma mudança exclusivamente local na interface.
 - Antes de liberar cadastro amplo ou novos consumidores de IA, resolver B08. Não há autorização para essa expansão.
 
-## Candidata 0.14 • corrigir o ditado sem repetir tudo
+## 0.14 • correção do rascunho implementada
 
-**Problema.** A revisão atual resolve pendências e quantidades. Para mudar a composição por voz ainda pode ser preciso redizer a descrição completa. Começar pelo rascunho aberto limita risco, preserva versões e permite testar sem enviar histórico à IA.
-
-**Recorte recomendado para aprovação.** Na revisão, aceitar um comando adicional para incluir, remover ou trocar a quantidade de um item identificado. Combinar regras locais com a resolução já existente. Manter edição por texto. Nenhuma escrita até confirmação. Definir antes se alterações valem só para itens de primeiro nível. Recomenda-se deixar ingredientes internos de uma receita para etapa posterior.
-
-**Dependências.** B04. Ler Voice.tsx, food.ts, ResolveItem.tsx, Breakdown.tsx, repeat.ts e os testes de voz e abertura. Verificar as fontes, os limites de privacidade e a pilha de navegação. Sem nova dependência paga prevista. Avaliar design de revisão antes de alterar a hierarquia da tela.
-
-**Critérios propostos**
-
-1. Na revisão de ovos, queijo e pão, “tira o pão” mantém ovos e queijo com as mesmas fontes. “Acrescenta uma banana” indica o peso estimado. “Na verdade foram três ovos” muda só os ovos.
-2. Um nome ambíguo pede escolha. Um trecho desconhecido mantém o rascunho e bloqueia o total. Cancelar a correção restaura a composição anterior.
-3. Confirmar uma vez cria um único lançamento. Desfazer não apaga o original de uma repetição. Uma correção temporária não muda receita nem rótulo salvo.
-4. Voz e teclado preservam rascunho durante a carga, sem autoenvio de correções. Nenhum dado novo é enviado à rede. Testar duplicatas, falas parciais, permissão negada, retorno e dia histórico.
-5. Cobrir cálculo e transições com testes unitários e de navegador. Rodar o [protocolo](../AGENTS.md). Reversão prevista pelo frontend se o escopo ficar local.
+O titular aprovou inclusão, remoção e ajuste de quantidade por voz e teclado apenas no primeiro nível da revisão. A prévia local pede escolha em caso de duplicata, bloqueia mudanças incompletas e exige confirmação separada. Cobre cópias com composição. Ingredientes internos, conversa geral e novas consultas externas ficaram de fora. Ver [produto](PRODUCT.md), [cálculos](../src/draft.test.ts) e [fluxos de aceite](../tests/draft.spec.ts). B02 continua pendente.
 
 ## Depois, em ordem sugerida e sem versão reservada
 

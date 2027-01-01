@@ -16,7 +16,8 @@ type Mode =
   | "recipeDetail"
   | "recipeEdit"
   | "recipes";
-type Screen = "preferences" | "home" | "menu" | "diary" | View | Mode;
+type Screen =
+  "adjust" | "preferences" | "home" | "menu" | "diary" | View | Mode;
 
 // Keep only an opaque session marker and depth in the browser, never diary data.
 export function useNavigation() {
@@ -40,6 +41,7 @@ export function useNavigation() {
         history.go(stack.current.length - 1 - next);
         return;
       }
+      if (stack.current[next + 1] === "adjust") stack.current.length = next + 1;
       setDepth(next);
     }
     window.addEventListener("popstate", onPop);
@@ -66,7 +68,7 @@ export function useNavigation() {
     history.pushState({ fitup: session, depth: depth + 1 }, "");
     stack.current.splice(depth + 1, Infinity, screenName);
     setDepth(depth + 1);
-    window.scrollTo(0, 0);
+    if (screenName !== "adjust") window.scrollTo(0, 0);
   }
   function back(to = depth - 1, finish = false) {
     if (
@@ -81,7 +83,9 @@ export function useNavigation() {
     if (finish) stack.current.length = to + 1;
     history.go(to - depth);
   }
-  const screen = stack.current[depth];
+  const adjusting = stack.current[depth] === "adjust";
+  const parentDepth = adjusting ? depth - 1 : depth;
+  const screen = stack.current[parentDepth];
   const mode =
     screen === "calendar" ||
     screen === "report" ||
@@ -106,6 +110,11 @@ export function useNavigation() {
     : "show";
   return {
     screen,
+    draftNav: {
+      active: adjusting,
+      open: () => push("adjust"),
+      close: () => back(depth - 1, true),
+    },
     fromHome:
       depth === 1 ||
       (depth === 2 &&
@@ -113,7 +122,7 @@ export function useNavigation() {
           (mode === "voice" && stack.current[1] === "preferences"))),
     correcting:
       mode === "modify" ||
-      (mode === "voice" && stack.current[depth - 1] === "modify"),
+      (mode === "voice" && stack.current[parentDepth - 1] === "modify"),
     mode,
     progress,
     view,

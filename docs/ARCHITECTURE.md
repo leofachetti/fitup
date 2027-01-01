@@ -8,7 +8,7 @@ O [repositório público](https://github.com/leofachetti/fitup) contém uma apli
 |---|---|
 | Sessão, prévia e estado da conta | Account.tsx, main.tsx, cloud.ts |
 | Entrada, menu e pilha por sessão | Home.tsx, Preferences.tsx, navigation.ts |
-| Reconhecimento, análise e revisão | Voice.tsx, food.ts, catalog.ts, search.ts, Lookup.tsx, ResolveItem.tsx, interpret.ts, Breakdown.tsx |
+| Reconhecimento, análise e revisão | Voice.tsx, speech.ts, DraftEditor.tsx, draft.ts, food.ts, catalog.ts, search.ts, Lookup.tsx, ResolveItem.tsx, interpret.ts, Breakdown.tsx |
 | Diário, metas e resumos | Diary.tsx, domain.ts, GoalForm.tsx, macros.ts, Report.tsx, trends.ts |
 | Repetição, receitas e produtos | Repeat.tsx, repeat.ts, Recipes.tsx, Catalog.tsx |
 | Avaliação, gráficos e preferências | Progress.tsx, Trend.tsx, measures.ts |
@@ -77,7 +77,7 @@ Inventário de leitura na revisão da 0.13.1. Projeto saudável em `sa-east-1`, 
 | Área tocada | Testes a localizar primeiro | Verificação complementar |
 |---|---|---|
 | Abertura e acesso | [homeSummary](../src/homeSummary.test.ts), [startup](../tests/startup.spec.ts), [access](../tests/access.spec.ts) | Rede lenta, retorno no mesmo navegador, troca de conta, saída e sessão expirada. |
-| Consumo e integrações | [food](../src/food.test.ts), [llm](../src/llm.test.ts), [home](../tests/home.spec.ts), [repeat](../src/repeat.test.ts) | Fala real, pouca confiança, ambiguidade, permissão, nenhuma chamada indevida. |
+| Consumo e integrações | [food](../src/food.test.ts), [correções](../src/draft.test.ts), [revisão](../tests/draft.spec.ts), [llm](../src/llm.test.ts), [home](../tests/home.spec.ts), [repeat](../src/repeat.test.ts) | Fala real, pouca confiança, ambiguidade, permissão, nenhuma chamada indevida. |
 | Banco e metas | [diary](../src/diary.test.ts), [domain](../src/domain.test.ts), [macros](../src/macros.test.ts), [journal](../tests/journal.spec.ts) | Virada de dia, duas contas, anônimo, fechamento e edição retroativa. |
 | Medidas e navegação | [measures](../src/measures.test.ts), [preferences](../src/preferences.test.ts), [trends](../src/trends.test.ts), [fluxos integrados](../tests/diary.spec.ts) | Alternar seis avatares, lacunas, empates e Voltar no dispositivo. |
 

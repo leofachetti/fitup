@@ -184,6 +184,20 @@ export function serving(food: Food, amount: number): Part {
     values: { kcal, proteina, carbo, gordura },
   };
 }
+export function readQuantity(line: string) {
+  const m = line.match(
+    /^(\d+(?:[.,]\d+)?|[a-z]+)\s*(kg|ml|mililitros?|litros?|l|gramas?|g|unidades?|porcao|porcoes)?(?: de)? (.+)$/,
+  );
+  const n = m
+    ? Object.hasOwn(words, m[1])
+      ? words[m[1]]
+      : Number(m[1].replace(",", "."))
+    : NaN;
+  const hasQty = Number.isFinite(n);
+  const name = hasQty ? m![3].replace(/^minha /, "") : line;
+  const unit = hasQty ? (m![2] ?? "") : "";
+  return { n, hasQty, name, unit };
+}
 export function parse(text: string, recipes: Recipe[], labels: Label[] = []) {
   const personal = labelFoods(labels);
   const input = normalize(text.trim().replace(/\n+/g, " mais "))
@@ -222,17 +236,7 @@ export function parse(text: string, recipes: Recipe[], labels: Label[] = []) {
         (can[5] ?? "");
       precise = false;
     }
-    const m = line.match(
-      /^(\d+(?:[.,]\d+)?|[a-z]+)\s*(kg|ml|mililitros?|litros?|l|gramas?|g|unidades?|porcao|porcoes)?(?: de)? (.+)$/,
-    );
-    const n = m
-      ? Object.hasOwn(words, m[1])
-        ? words[m[1]]
-        : Number(m[1].replace(",", "."))
-      : NaN;
-    const hasQty = Number.isFinite(n);
-    const name = hasQty ? m![3].replace(/^minha /, "") : line;
-    const unit = hasQty ? (m![2] ?? "") : "";
+    const { n, hasQty, name, unit } = readQuantity(line);
     if (!hasQty || !unit || unit.startsWith("unidade")) precise = false;
     const r = latest(recipes).find((r) => recipeKey(r.name) === name);
     if (r && (!hasQty || n > 0) && (!unit || unit.startsWith("por"))) {

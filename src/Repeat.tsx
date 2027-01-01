@@ -4,7 +4,10 @@ import { br, fmt } from "./measures";
 import { mealHistory, normalized } from "./repeat";
 import { Breakdown } from "./Breakdown";
 
-export type RepeatProps = {
+import { DraftEditor, type DraftContext } from "./DraftEditor";
+import { totals, type Part } from "./food";
+
+export type RepeatProps = DraftContext & {
   history: ReturnType<typeof mealHistory>;
   date: string;
   time: string;
@@ -12,11 +15,24 @@ export type RepeatProps = {
 };
 
 export function Review({
-  entry,
+  entry: original,
   date,
   time,
   save,
+  ...context
 }: { entry: Entry } & Omit<RepeatProps, "history">) {
+  const [draft, change] = useState<Part[]>();
+  const entry = draft
+    ? {
+        ...original,
+        parts: draft,
+        values: totals(draft),
+        name: draft
+          .map((p) => p.name)
+          .join(" + ")
+          .slice(0, 80),
+      }
+    : original;
   const v = entry.values;
   return (
     <form
@@ -62,6 +78,9 @@ export function Review({
           required
         />
       </label>
+      {entry.parts?.length ? (
+        <DraftEditor {...context} parts={entry.parts} apply={change} />
+      ) : null}
       <button className="primary">Confirmar repetição</button>
     </form>
   );

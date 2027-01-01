@@ -108,6 +108,7 @@ function App({ owner, exit }: { owner: string; exit: () => void }) {
     mode,
     progress,
     view,
+    draftNav,
     push: open,
     tab: toggle,
     go,
@@ -257,6 +258,9 @@ function App({ owner, exit }: { owner: string; exit: () => void }) {
   }
   const history = useMemo(() => mealHistory(entries, date), [entries, date]);
   const repeat = {
+    draftNav,
+    recipes,
+    labels: products,
     history,
     date,
     time: nowInProfile().time,

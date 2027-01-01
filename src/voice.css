@@ -237,3 +237,23 @@ main:has(.speak) {
 .review section {
   padding: 16px;
 }
+.draft-editor {
+  --lime: #c1fc15;
+  width: min(92vw, 28rem);
+  max-height: 90dvh;
+  margin: auto;
+  padding: 18px;
+  border-radius: 22px;
+  background: #101412;
+  color: #fafafa;
+  overscroll-behavior: contain;
+}
+.draft-editor:not([open]) {
+  display: none;
+}
+.draft-editor::backdrop {
+  background: #000b;
+}
+.draft-editor button[aria-pressed="true"] {
+  border-color: var(--lime);
+}

@@ -2,7 +2,7 @@ import { Panel, Icon } from "./Preferences";
 import { Title, Macros } from "./Recipes";
 import { Thumb } from "./Diary";
 import { ResolveItem } from "./ResolveItem";
-import { fields } from "./domain";
+
 import { Wave } from "./Home";
 import { useInterpreter } from "./interpret";
 import { useMatches, Results } from "./Lookup";
@@ -21,27 +21,9 @@ import {
   type Part,
   type Recipe,
 } from "./food";
-type Recognition = {
-  lang: string;
-  interimResults: boolean;
-  start(): void;
-  abort(): void;
-  stop?(): void;
-  onresult: (event: {
-    results: ArrayLike<{
-      0: { transcript: string; confidence?: number };
-      isFinal: boolean;
-    }>;
-  }) => void;
-  onerror: (event: { error: string }) => void;
-  onend: () => void;
-};
-type Engine = new () => Recognition;
-const speech = window as Window & {
-  SpeechRecognition?: Engine;
-  webkitSpeechRecognition?: Engine;
-};
-const EngineClass = speech.SpeechRecognition ?? speech.webkitSpeechRecognition;
+import { EngineClass, type Recognition } from "./speech";
+import { DraftEditor } from "./DraftEditor";
+import { resizePart } from "./draft";
 const fmt = (v: number) =>
   v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 export function Voice({
@@ -90,7 +72,9 @@ export function Voice({
   const [confident, trust] = useState(false);
   const [fixes, fix] = useState<Record<number, Part>>({});
   const [amounts, adjust] = useState<Record<string, string>>({});
+  const [draft, updateDraft] = useState<Part[]>();
   function resetItems() {
+    updateDraft(undefined);
     fix({});
     adjust({});
   }
@@ -204,7 +188,10 @@ export function Voice({
     !pending && !listening && !repeating && !ai.pending,
     online && (spoken || lookupOnline || !!ai.suggestion),
   );
-  const rows = parsed.parts.map((part, i) => ({ key: "p" + i, part }));
+  const rows = (draft ?? parsed.parts).map((part, i) => ({
+    key: "p" + i,
+    part,
+  }));
   const missing: {
     raw: string;
     i: number;
@@ -212,15 +199,18 @@ export function Voice({
   }[] = [];
   const seen = new Set<number>();
   let undecided = false;
-  parsed.unknown.forEach((raw, i) => {
-    const j = parsed.queries.findIndex((q, k) => q.raw === raw && !seen.has(k));
-    if (j >= 0) seen.add(j);
-    const match = search.matches[j];
-    const part = fixes[i] ?? (match && resolved([match])[0]);
-    if (part) rows.push({ key: "u" + i, part });
-    else if (match?.choices.length) undecided = true;
-    else missing.push({ raw, i, query: parsed.queries[j] });
-  });
+  if (!draft)
+    parsed.unknown.forEach((raw, i) => {
+      const j = parsed.queries.findIndex(
+        (q, k) => q.raw === raw && !seen.has(k),
+      );
+      if (j >= 0) seen.add(j);
+      const match = search.matches[j];
+      const part = fixes[i] ?? (match && resolved([match])[0]);
+      if (part) rows.push({ key: "u" + i, part });
+      else if (match?.choices.length) undecided = true;
+      else missing.push({ raw, i, query: parsed.queries[j] });
+    });
   const incomplete =
     missing.length > 0 || undecided || search.pending || ai.pending;
   let invalid = false;
@@ -231,12 +221,7 @@ export function Voice({
       invalid = true;
       return part;
     }
-    const values = { ...part.values };
-    for (const f of fields) values[f] = (values[f] * amount) / part.amount;
-    const source = part.source
-      .replace(/ · peso estimado .+$/, " · peso ajustado")
-      .replace("quantidade estimada pela IA", "quantidade ajustada");
-    return { ...part, amount, values, source };
+    return resizePart(part, amount);
   });
   const allParts = [...saved, ...parts];
   const yieldCount = Number(count.replace(",", "."));
@@ -269,6 +254,7 @@ export function Voice({
   useEffect(() => {
     if (
       ready &&
+      !draft &&
       !Object.keys(fixes).length &&
       !Object.keys(amounts).length &&
       !ai.suggestion &&
@@ -427,36 +413,54 @@ export function Voice({
       {record && !correction && (
         <p className="mt-2 text-sm">Confira os itens antes de registrar.</p>
       )}
-      <label>
-        {recipe
-          ? saved.length
-            ? "Adicionar ingredientes"
-            : "Ingredientes"
-          : "O que você consumiu?"}
-        <textarea
-          className="w-full bg-white rounded-xl border border-green-900/30 p-3"
-          autoFocus={keyboard}
-          rows={recipe ? 2 : 3}
-          readOnly={listening}
-          placeholder={
-            recipe
-              ? "Ex. 30 g de aveia e uma banana"
-              : "100 g de frango mais 200 g de arroz integral"
-          }
-          value={text}
-          onChange={(e) => {
+      {draft ? (
+        <button
+          className="w-full mt-3"
+          onClick={() => {
             resetItems();
-            ai.reset();
+            setText("");
             heard(false);
-            allow(false);
             trust(false);
-            setText(e.target.value);
+            ai.reset();
+            allow(false);
           }}
-        />
-      </label>
-      <button className="w-full" onClick={listening ? stop : start}>
-        {listening ? "Parar de ouvir" : text ? "Ditar novamente" : "Ditar"}
-      </button>
+        >
+          Recomeçar descrição
+        </button>
+      ) : (
+        <>
+          <label>
+            {recipe
+              ? saved.length
+                ? "Adicionar ingredientes"
+                : "Ingredientes"
+              : "O que você consumiu?"}
+            <textarea
+              className="w-full bg-white rounded-xl border border-green-900/30 p-3"
+              autoFocus={keyboard}
+              rows={recipe ? 2 : 3}
+              readOnly={listening}
+              placeholder={
+                recipe
+                  ? "Ex. 30 g de aveia e uma banana"
+                  : "100 g de frango mais 200 g de arroz integral"
+              }
+              value={text}
+              onChange={(e) => {
+                resetItems();
+                ai.reset();
+                heard(false);
+                allow(false);
+                trust(false);
+                setText(e.target.value);
+              }}
+            />
+          </label>
+          <button className="w-full" onClick={listening ? stop : start}>
+            {listening ? "Parar de ouvir" : text ? "Ditar novamente" : "Ditar"}
+          </button>
+        </>
+      )}
       <p role="status">{message}</p>
       {pending ? (
         (loadError ?? <p role="status">Carregando alimentos…</p>)
@@ -475,74 +479,82 @@ export function Voice({
         )
       ) : (
         <>
-          <details className="my-2 text-sm">
-            <summary className="cursor-pointer py-3 font-semibold underline underline-offset-4">
-              Como ditar?
-            </summary>
-            <ul className="list-disc space-y-2 pl-5 pb-3">
-              <li>“100 g de frango e 200 g de arroz integral”</li>
-              <li>“Meia porção de crepioca”</li>
-              {record && !correction && <li>“Repetir a última refeição”</li>}
-            </ul>
-          </details>
-          {ai.pending && <p role="status">Interpretando com a OpenAI…</p>}
-          {ai.message && (
-            <p role="status" className="mb-3">
-              {ai.message}
-            </p>
+          {!draft && (
+            <>
+              <details className="my-2 text-sm">
+                <summary className="cursor-pointer py-3 font-semibold underline underline-offset-4">
+                  Como ditar?
+                </summary>
+                <ul className="list-disc space-y-2 pl-5 pb-3">
+                  <li>“100 g de frango e 200 g de arroz integral”</li>
+                  <li>“Meia porção de crepioca”</li>
+                  {record && !correction && (
+                    <li>“Repetir a última refeição”</li>
+                  )}
+                </ul>
+              </details>
+              {ai.pending && <p role="status">Interpretando com a OpenAI…</p>}
+              {ai.message && (
+                <p role="status" className="mb-3">
+                  {ai.message}
+                </p>
+              )}
+              {needsAI &&
+                !spoken &&
+                !ai.pending &&
+                !ai.suggestion &&
+                !ai.message &&
+                !Object.keys(fixes).length &&
+                text.length <= 500 && (
+                  <button className="w-full mb-3" onClick={ai.ask}>
+                    Interpretar texto com a OpenAI
+                  </button>
+                )}
+              {ai.suggestion && (
+                <div className="bg-green-50 rounded-2xl p-3 mb-3 wrap-anywhere">
+                  <strong>Confira o que a IA entendeu</strong>
+                  <p>{ai.suggestion}</p>
+                  <small>
+                    Compare com o texto original antes de registrar.
+                  </small>
+                </div>
+              )}
+              <Results {...search} />
+              {!listening &&
+                online &&
+                !spoken &&
+                !lookupOnline &&
+                !Object.keys(fixes).length &&
+                search.matches.some((m) => !m.choices.length) && (
+                  <button onClick={() => allow(true)}>
+                    Buscar no Open Food Facts
+                  </button>
+                )}
+              {dropped && (
+                <p role="alert">
+                  A IA retornou menos itens. Mantivemos a lista original.
+                </p>
+              )}
+              {!listening &&
+                !ai.pending &&
+                !search.pending &&
+                text &&
+                missing.map(({ raw, i, query }) => (
+                  <ResolveItem
+                    key={JSON.stringify([text, ai.suggestion, i])}
+                    raw={raw}
+                    query={query}
+                    online={online && record && !recipe}
+                    labels={labels}
+                    recipes={recipes}
+                    apply={(part) => {
+                      trust(false);
+                      fix((prev) => ({ ...prev, [i]: part }));
+                    }}
+                  />
+                ))}
+            </>
           )}
-          {needsAI &&
-            !spoken &&
-            !ai.pending &&
-            !ai.suggestion &&
-            !ai.message &&
-            !Object.keys(fixes).length &&
-            text.length <= 500 && (
-              <button className="w-full mb-3" onClick={ai.ask}>
-                Interpretar texto com a OpenAI
-              </button>
-            )}
-          {ai.suggestion && (
-            <div className="bg-green-50 rounded-2xl p-3 mb-3 wrap-anywhere">
-              <strong>Confira o que a IA entendeu</strong>
-              <p>{ai.suggestion}</p>
-              <small>Compare com o texto original antes de registrar.</small>
-            </div>
-          )}
-          <Results {...search} />
-          {!listening &&
-            online &&
-            !spoken &&
-            !lookupOnline &&
-            !Object.keys(fixes).length &&
-            search.matches.some((m) => !m.choices.length) && (
-              <button onClick={() => allow(true)}>
-                Buscar no Open Food Facts
-              </button>
-            )}
-          {dropped && (
-            <p role="alert">
-              A IA retornou menos itens. Mantivemos a lista original.
-            </p>
-          )}
-          {!listening &&
-            !ai.pending &&
-            !search.pending &&
-            text &&
-            missing.map(({ raw, i, query }) => (
-              <ResolveItem
-                key={JSON.stringify([text, ai.suggestion, i])}
-                raw={raw}
-                query={query}
-                online={online && record && !recipe}
-                labels={labels}
-                recipes={recipes}
-                apply={(part) => {
-                  trust(false);
-                  fix((prev) => ({ ...prev, [i]: part }));
-                }}
-              />
-            ))}
           {allParts.length > 0 && (
             <>
               {parts.length > 0 && <Breakdown parts={parts} />}
@@ -561,6 +573,17 @@ export function Voice({
                 >
                   + Adicionar à lista
                 </button>
+              )}
+              {record && ready && (
+                <DraftEditor
+                  {...repeat}
+                  parts={parts}
+                  apply={(next) => {
+                    trust(false);
+                    adjust({});
+                    updateDraft(next);
+                  }}
+                />
               )}
               {!recipe && (
                 <details className="mb-3">

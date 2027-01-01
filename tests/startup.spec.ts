@@ -47,6 +47,15 @@ test("início aceita texto antes do saldo e aguarda o diário para salvar", asyn
     page.getByText("Registrar consumo", { exact: true }),
   ).toBeEnabled();
   await expect(input).toHaveValue("dois ovos");
+  const before = calls.slice();
+  await page.getByText("Corrigir itens").click();
+  const field = page.getByRole("dialog").getByRole("textbox");
+  await field.fill("acrescenta 100 g de produto desconhecido");
+  await expect(page.getByText(/Não identifiquei a mudança/)).toBeVisible();
+  await field.fill("na verdade foram três ovos");
+  await page.getByText("Aplicar ao rascunho").click();
+  await expect(page.getByText("232,5 kcal", { exact: true })).toBeVisible();
+  expect(calls).toEqual(before);
 });
 test("uma consulta de saldo sem histórico ao abrir o menu", async ({
   page,

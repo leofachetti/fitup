@@ -91,6 +91,7 @@ export function Results({
               <div className="max-h-56 overflow-auto">
                 {choices.map((f, j) => (
                   <button
+                    type="button"
                     key={j}
                     className="w-full mt-2 text-left wrap-anywhere"
                     onClick={() => choose(i, f)}
