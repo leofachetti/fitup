@@ -102,6 +102,7 @@ test("permissão negada mantém uma saída por texto", async ({ page }) => {
   await demo(page);
   await page.getByText("Toque para falar").click();
   await expect(page.getByText(/Microfone bloqueado/)).toBeVisible();
+  await page.getByText("Digitar", { exact: true }).click();
   await page.getByRole("textbox").fill("dois ovos");
   await expect(
     page.getByText("Registrar consumo", { exact: true }),

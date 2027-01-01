@@ -16,7 +16,7 @@ type Mode =
   | "recipeDetail"
   | "recipeEdit"
   | "recipes";
-type Screen = "home" | "menu" | "diary" | View | Mode;
+type Screen = "preferences" | "home" | "menu" | "diary" | View | Mode;
 
 // Keep only an opaque session marker and depth in the browser, never diary data.
 export function useNavigation() {
@@ -100,13 +100,17 @@ export function useNavigation() {
       ? screen
       : null;
   const root = stack.current.indexOf("show");
-  const progress = root > 0 && depth >= root;
+  const progress = screen === "settings" || (root > 0 && depth >= root);
   const view = progress
     ? (stack.current[mode ? depth - 1 : depth] as View)
     : "show";
   return {
     screen,
-    fromHome: depth === 1 || (depth === 2 && mode === "recipeDetail"),
+    fromHome:
+      depth === 1 ||
+      (depth === 2 &&
+        (mode === "recipeDetail" ||
+          (mode === "voice" && stack.current[1] === "preferences"))),
     correcting:
       mode === "modify" ||
       (mode === "voice" && stack.current[depth - 1] === "modify"),
@@ -123,10 +127,19 @@ export function useNavigation() {
         : root === 2
           ? back(1)
           : push("diary"),
-    go: (next: View) => (next === "show" ? back(root, true) : push(next)),
+    go: (next: View) =>
+      next === "show"
+        ? back(
+            screen === "settings" && stack.current[depth - 1] === "preferences"
+              ? depth - 1
+              : root,
+            true,
+          )
+        : push(next),
     finish: () =>
       back(
-        mode === "recipeDetail" ||
+        (mode === "voice" && stack.current[depth - 1] === "preferences") ||
+          mode === "recipeDetail" ||
           (mode === "recipeEdit" &&
             stack.current[depth - 1] === "recipeDetail") ||
           (mode === "voice" && stack.current[depth - 1] === "modify")

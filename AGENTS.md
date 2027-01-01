@@ -107,3 +107,10 @@ Manter uma única abertura com a marca FitUp desde o HTML inicial até a primeir
 - O detalhe inicia em uma porção. Aceitar ajuste de meia em meia porção e edição decimal direta. Exibir energia, macros e data antes de confirmar. No editor, permitir ditar ou digitar vários itens, adicionar em etapas e remover individualmente. Bloquear o salvamento se houver trechos pendentes.
 - Preservar os ingredientes existentes com quantidades, fontes e valores originais ao criar uma nova versão. Nunca reinterpretar ingredientes salvos como texto. Para usar o rótulo atualizado, remover e incluir o ingrediente novamente.
 - Em Alimentos e rótulos priorizar produtos pessoais. Mostrar referências gerais após busca. A marca opcional integra o nome falado e salvo no contrato atual. Manter base em g ou ml e os quatro valores da mesma coluna.
+
+## 0.13 • Conta, configurações e falhas
+
+- Seguir o tema preto com brilho esmeralda e ações verde-limão também no acesso. Login com senha visível sob demanda, cadastro com nome nos metadados do Auth, confirmação da senha, verificação e reenvio de e-mail. Manter o modo de demonstração separado.
+- Usar o SDK Supabase e PKCE com retorno ao caminho do app. Pedir que o link seja aberto no mesmo navegador. Tratar PASSWORD_RECOVERY antes de exibir o diário e atualizar a senha apenas por ação explícita. Nunca armazenar credenciais, códigos ou dados pessoais no histórico de navegação.
+- Configurações pelo menu, com acesso a avatar e critérios, metas, registro por voz, privacidade, fuso do perfil para consulta e saída. Preservar o gesto Voltar do Android no cadastro e nas telas secundárias.
+- Microfone bloqueado permite tentar novamente ou digitar. Diário vazio oferece voz e teclado. Permitir tentar carregar novamente se o diário falhar. Distinguir falta de rede antes do envio de erro sem confirmação de escrita. Nunca reenviar automaticamente uma gravação incerta.

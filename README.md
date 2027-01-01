@@ -1,7 +1,13 @@
-# FitUp • 0.12.0
+# FitUp • 0.13.0
 
 [Abrir FitUp](https://leofachetti.github.io/fitup/)
 Entre com e-mail e senha ou escolha Testar sem salvar. A demonstração perde os dados ao recarregar ou sair. Os dados do diário conectado ficam no Supabase. O primeiro acesso fixa o fuso do dispositivo no perfil. Ao trocar de dispositivo, recarregue para atualizar os dados.
+
+## 0.13.0 • Conta e configurações
+
+Na entrada, use Criar conta ou Esqueci minha senha. Abra o link do e-mail no mesmo navegador em que iniciou a solicitação. Você pode reenviar o e-mail pela tela de verificação. Para uma nova senha, use pelo menos oito caracteres e confirme antes de salvar.
+
+Em Menu → Configurações, edite o avatar e as metas, consulte as informações de voz, privacidade e fuso horário ou saia da conta. Se o navegador bloquear o microfone, toque em Digitar. Se uma gravação ficar sem confirmação, confira o diário atualizado antes de repetir.
 
 ## 0.12.0 • Receitas e produtos
 

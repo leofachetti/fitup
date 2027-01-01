@@ -1,3 +1,4 @@
+import { Preferences, Icon } from "./Preferences";
 import { Recipes, RecipeDetail } from "./Recipes";
 import { Catalog, LabelForm } from "./Catalog";
 import { useNavigation } from "./navigation";
@@ -63,6 +64,10 @@ function App({
     done: () => void,
   ) {
     if (busy) return;
+    if (owner && !navigator.onLine)
+      return warn(
+        "Sem conexão. A alteração não foi enviada. Reconecte-se e tente salvar novamente.",
+      );
     warn("");
     wait(true);
     try {
@@ -101,7 +106,8 @@ function App({
   } = useNavigation();
   const [avatar, setAvatar] = useState(initial.pref);
   const [receipt, setReceipt] = useState<Entry>();
-  const home = screen === "home" || screen === "menu";
+  const home =
+    screen === "home" || screen === "menu" || screen === "preferences";
   const speaking = mode === "voice" || mode === "keyboard";
   const date = home ? today : selectedDate;
   function leaveHome(to: Parameters<typeof open>[0]) {
@@ -225,7 +231,16 @@ function App({
               : "min-w-0"
         }
       >
-        {screen === "home" ? (
+        {screen === "preferences" ? (
+          <Preferences
+            zone={initial.zone}
+            demo={!owner}
+            avatar={image(avatar)}
+            open={leaveHome}
+            exit={exit}
+            close={close}
+          />
+        ) : screen === "home" ? (
           <Home
             demo={!owner}
             open={leaveHome}
@@ -574,7 +589,10 @@ function App({
                 <button onClick={() => open("goal")}>Definir meta</button>
               </div>
               {!dayEntries.length && (
-                <p className="empty-note">Nenhum registro neste dia.</p>
+                <p className="empty-note">
+                  <Icon name="calendar" />
+                  Nenhum registro neste dia.
+                </p>
               )}
               {dayEntries.map((e) => (
                 <article key={e.id}>
@@ -619,6 +637,11 @@ function App({
                 ＋
               </button>
             </div>
+            {!dayEntries.length && (
+              <button className="empty-type" onClick={() => open("keyboard")}>
+                Digitar consumo
+              </button>
+            )}
             <div className="options">
               <button onClick={() => open("report")}>
                 Resumo semanal e mensal
@@ -662,6 +685,7 @@ function App({
       {error && (
         <p className="bg-amber-100 rounded-xl p-3 save-error" role="alert">
           {error}
+          <button onClick={() => warn("")}>Fechar</button>
         </p>
       )}
     </>

@@ -1,7 +1,7 @@
 import type { View } from "./navigation";
 import { toStorage } from "./measures";
 import { Trend } from "./Trend";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { client, type Diary, type write } from "./cloud";
 import {
   br,
@@ -52,6 +52,9 @@ export function Progress({
   const [rows, setRows] = useState(initial.assessments);
   const [pref, setPref] = useState(initial.pref);
   const [draft, change] = useState(pref);
+  useEffect(() => {
+    if (view === "settings") change(pref);
+  }, [view, pref]);
   const [chartId, choosePoint] = useState<string>();
   const [selected, select] = useState<string>();
   const [editing, edit] = useState<Assessment>();

@@ -1,3 +1,4 @@
+import { Panel, Icon } from "./Preferences";
 import { Title, Macros } from "./Recipes";
 import { Thumb } from "./Diary";
 import { ResolveItem } from "./ResolveItem";
@@ -79,6 +80,7 @@ export function Voice({
     [text, setText] = useState(""),
     [message, say] = useState(""),
     [listening, hear] = useState(false);
+  const [blocked, block] = useState(false);
   const [spoken, heard] = useState(false);
   const [lookupOnline, allow] = useState(false);
   const [confident, trust] = useState(false);
@@ -97,6 +99,7 @@ export function Voice({
     hear(false);
   }
   function start() {
+    block(false);
     resetItems();
     setText("");
     ai.reset();
@@ -125,6 +128,11 @@ export function Voice({
       mic.onerror = (e) => {
         if (ref.current !== mic) return;
         stop();
+        if (
+          record &&
+          (e.error === "not-allowed" || e.error === "service-not-allowed")
+        )
+          block(true);
         say(
           e.error === "not-allowed"
             ? "Microfone bloqueado. Libere a permissão ou use o teclado."
@@ -277,6 +285,33 @@ export function Voice({
       saveMeal(mealName, parts);
     }
   }, [ready, spoken, confident]);
+  if (blocked)
+    return (
+      <Panel title="Microfone bloqueado" back={close}>
+        <div className="access access-mail">
+          <Icon name="muted" />
+          <p role="alert">
+            Permita o acesso ao microfone nas configurações do site no
+            navegador.
+          </p>
+          <button className="primary" onClick={start}>
+            Tentar novamente
+          </button>
+          <button
+            className="line"
+            onClick={() => {
+              block(false);
+              say("");
+              requestAnimationFrame(() =>
+                document.querySelector("textarea")?.focus(),
+              );
+            }}
+          >
+            Digitar
+          </button>
+        </div>
+      </Panel>
+    );
   if (
     record &&
     (listening || busy || (spoken && (ai.pending || search.pending)))

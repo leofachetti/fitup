@@ -35,6 +35,7 @@ function Icon({ name }: { name: keyof typeof icons }) {
   );
 }
 type Destination =
+  | "preferences"
   | "menu"
   | "diary"
   | "voice"
@@ -160,6 +161,7 @@ export function Menu({
           ["catalog", "Alimentos e rótulos"],
           ["goal", "Definir meta"],
           ["entry", "Registro manual"],
+          ["preferences", "Configurações"],
         ] as const
       ).map(([to, title]) => (
         <button key={to} onClick={() => open(to)}>

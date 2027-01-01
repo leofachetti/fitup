@@ -1,0 +1,217 @@
+body:has(.account-panel) {
+  background: black;
+  color: white;
+  color-scheme: dark;
+}
+main:has(.account-panel) {
+  padding: 0;
+}
+.account-panel {
+  --lime: #c1fc15;
+  background: radial-gradient(
+    ellipse 105% 43% at 50% 105%,
+    #003424,
+    transparent
+  );
+  color: #fafafa;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: max(12px, env(safe-area-inset-top)) clamp(22px, 7vw, 38px)
+    max(26px, env(safe-area-inset-bottom));
+}
+.account-panel header {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 22px;
+}
+.account-panel header h1 {
+  font-size: 21px;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+.account-panel button {
+  background: none;
+  font-size: 15px;
+  padding: 10px;
+  font-weight: 550;
+}
+.account-panel header button {
+  font-size: 32px;
+  padding: 0;
+  text-align: left;
+}
+.account-panel :focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
+.account-panel button:disabled {
+  opacity: 0.5;
+}
+.access {
+  display: grid;
+  gap: 14px;
+  margin: clamp(4px, 5vh, 50px) 0 0;
+  min-width: 0;
+}
+.access p,
+.access small {
+  font-size: 15px;
+  color: #c6cfcc;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.access.login,
+.access-mail {
+  margin: auto 0;
+  text-align: center;
+}
+.access-brand {
+  margin-bottom: 20px;
+}
+.access-brand img {
+  margin: auto;
+  width: clamp(80px, 13dvh, 116px);
+  mix-blend-mode: lighten;
+}
+.access-brand h1 {
+  font-size: 44px;
+  letter-spacing: -0.055em;
+  line-height: 1.2;
+  margin: 4px 0;
+}
+.auth-input {
+  border-radius: 15px;
+  border: 1px solid #494d4e;
+  background: #121415;
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 16px;
+  color: #c7ceca;
+}
+.auth-input:focus-within {
+  border-color: var(--lime);
+}
+.auth-input input {
+  outline: none !important;
+  color: white;
+  border: 0;
+  background: none;
+  min-height: 54px;
+  padding: 12px;
+  font-size: 16px;
+}
+.auth-input input::placeholder {
+  color: #b3b8b7;
+}
+.auth-input svg {
+  flex: none;
+}
+.account-panel .primary,
+.account-panel .line {
+  border-radius: 99px;
+  min-height: 52px;
+  font-size: 16px;
+}
+.account-panel .primary {
+  margin-top: 8px;
+  background: var(--lime);
+  color: #0a1407;
+  font-weight: 750;
+  box-shadow: 0 4px 22px #bfff0014;
+}
+.account-panel .line {
+  border: 1px solid #909d97;
+}
+.access .notice,
+.save-error[role="alert"] {
+  background: #302415;
+  color: #ffdda9;
+  border: 1px solid #6c5028;
+  padding: 12px;
+  border-radius: 14px;
+  text-align: left;
+}
+.access-mail > svg {
+  color: var(--lime);
+  width: 66px;
+  height: 66px;
+  margin: 0 auto 16px;
+  stroke-width: 1.2;
+}
+.access-mail p + p {
+  margin: 12px 0 22px;
+}
+.profile-photo {
+  margin: 10px auto 18px;
+  width: 110px;
+  height: 110px;
+  object-fit: cover;
+  object-position: 50% 0;
+  border-radius: 50%;
+  border: 2px solid var(--lime);
+  background: #f7edda;
+}
+.profile-list {
+  margin-top: 12px;
+}
+.profile-list > button,
+.profile-list summary {
+  display: flex;
+  text-align: left;
+  align-items: center;
+  cursor: pointer;
+  gap: 16px;
+  padding: 16px 4px;
+  min-height: 62px;
+  border-bottom: 1px solid #ffffff32;
+  border-radius: 0;
+  width: 100%;
+  font-size: 17px;
+}
+.profile-list summary::-webkit-details-marker {
+  display: none;
+}
+.profile-list > button:not(.signout):after,
+.profile-list summary:after {
+  content: "›";
+  font-size: 22px;
+  margin-left: auto;
+  color: #ced4cf;
+}
+.profile-list details[open] summary:after {
+  transform: rotate(90deg);
+}
+.profile-list p,
+.profile-list small {
+  display: block;
+  font-size: 14px;
+  color: #bdc6c1;
+  overflow-wrap: anywhere;
+}
+.profile-list p {
+  padding: 12px 0;
+}
+.profile-list details button {
+  color: var(--lime);
+}
+.save-error button {
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+}
+.empty-note svg {
+  margin: 0 auto 6px;
+}
+.journal .empty-note {
+  text-align: center;
+  margin-block: 14px;
+}
+.journal .empty-type {
+  width: 100%;
+  border: 1px solid var(--edge);
+  background: transparent;
+  margin-bottom: 8px;
+}
